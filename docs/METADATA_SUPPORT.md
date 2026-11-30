@@ -15,10 +15,10 @@ Use the metadata **suffix** (the CLI value) with `-m` / `--metadata-type`, e.g. 
 | ✅ Decomposable — nested elements per schema, not yet round-trip tested |     104 |     18% |
 | **Decomposable total**                                                  | **204** | **35%** |
 | ⚠️ Leaf-only — confirmed by schema                                      |     172 |     30% |
-| ⚠️ Leaf-only — unverified guess                                         |     125 |     22% |
+| ⚠️ Leaf-only — unverified guess                                         |     126 |     22% |
 | ❌ Unsupported                                                          |      51 |      9% |
 | ➡️ Child type — use parent                                              |      27 |      5% |
-| **Total registry types**                                                | **579** |         |
+| **Total registry types**                                                | **580** |         |
 
 Counts come from the table below; a unit test fails if they drift.
 
@@ -215,6 +215,7 @@ AccessControlPolicy (`policy`), AiAgentDefinitionVersion, AiAuthoringBundle, Ape
 | CommunityTemplateDefinition              | `communityTemplateDefinition`              | ✅      | Nested elements per v68 WSDL (`bundlesInfo`, `navigationLinkSet`, `pageSetting`); not yet round-trip tested.                                                                                                                                                                                                                                |
 | CommunityThemeDefinition                 | `communityThemeDefinition`                 | ✅      | Nested elements per v68 WSDL (`bundlesInfo`, `customThemeLayoutType`, `themeRouteOverride`, `themeSetting`); not yet round-trip tested.                                                                                                                                                                                                     |
 | CompactLayout                            | `compactLayout`                            | ⚠️      | CustomObject child stored as its own file; `-m object` is blocked, but `-m compactLayout` works directly. Leaf-only — confirmed by v68 WSDL (no nested elements).                                                                                                                                                                           |
+| ComputeApp                               | `computeApp`                               | ⚠️      | Leaf-only (draft guess — newly added by SDR; NEEDS REVIEW against the Metadata API schema)                                                                                                                                                                                                                                                  |
 | ComputeExtension                         | `computeExtension`                         | ⚠️      | Leaf-only (untested — not verified against Metadata API schema; assumed no nested repeatable elements)                                                                                                                                                                                                                                      |
 | ConnectedApp                             | `connectedApp`                             | ✅      | Contains nested `<oauthConfig>`, `<pluginExecutionUser>` etc.                                                                                                                                                                                                                                                                               |
 | ContentAsset                             | `asset`                                    | ❌      | `mixedContent` adapter — not supported                                                                                                                                                                                                                                                                                                      |
