@@ -15,6 +15,38 @@ import { getRepoRoot } from '../../service/core/getRepoRoot.js';
  */
 export const HARDIS_RECOMPOSED_ENV = 'SF_DECOMPOSER_HARDIS_RECOMPOSED';
 
+/**
+ * Whether the running sf command prints its result as JSON on stdout: `--json` before any `--`, or
+ * SF_CONTENT_TYPE=JSON, the two ways the Salesforce CLI turns JSON output on.
+ */
+export function isJsonOutput(argv: readonly string[] = [], env: NodeJS.ProcessEnv = process.env): boolean {
+  const end = argv.indexOf('--');
+  const flags = end === -1 ? argv : argv.slice(0, end);
+  return flags.includes('--json') || env.SF_CONTENT_TYPE?.toUpperCase() === 'JSON';
+}
+
+/**
+ * The log function for a hook. oclif's hook `log` always writes to stdout, which would corrupt the JSON
+ * that `sf project retrieve start --json` and the other commands print there for their callers (the
+ * sfdx-hardis VS Code extension and its execSfdxJson parse it). Under JSON output, log to stderr instead.
+ *
+ * `argv` is the command's own argv when the hook gets it; sfdx-hardis events don't, so they pass
+ * process.argv.
+ */
+export function hookLogger(
+  context: { log(message: string): void },
+  argv: readonly string[] | undefined,
+): (msg: string) => void {
+  if (isJsonOutput(argv)) {
+    return (msg: string) => {
+      process.stderr.write(`${msg}\n`);
+    };
+  }
+  return (msg: string) => {
+    context.log(msg);
+  };
+}
+
 // Kept out of the hook files: oclif runs the first function a hook module exports.
 export async function loadHookConfig(): Promise<{ repoRoot: string; configFile: ConfigFile } | undefined> {
   const { repoRoot } = await getRepoRoot();

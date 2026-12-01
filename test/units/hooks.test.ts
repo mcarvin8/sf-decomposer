@@ -16,14 +16,14 @@ import type { ConfigFile } from '../../src/helpers/types.js';
 import { prerun } from '../../src/hooks/prerun.js';
 import { scopedPostRetrieve } from '../../src/hooks/scopedPostRetrieve.js';
 import { sfdxHardisStart } from '../../src/hooks/sfdxHardisStart.js';
-import { buildRecomposeOptions, HARDIS_RECOMPOSED_ENV } from '../../src/hooks/shared/hookConfig.js';
+import { buildRecomposeOptions, HARDIS_RECOMPOSED_ENV, isJsonOutput } from '../../src/hooks/shared/hookConfig.js';
 
 const logs: string[] = [];
 const context = { log: (msg: string) => logs.push(msg) } as unknown as Hook.Context;
 
-function runPrerun(commandId: string): Promise<unknown> {
+function runPrerun(commandId: string, argv: string[] = []): Promise<unknown> {
   // biome-ignore lint/suspicious/noExplicitAny: oclif's prerun options carry far more than the hook reads.
-  return prerun.call(context, { Command: { id: commandId } } as any);
+  return prerun.call(context, { Command: { id: commandId }, argv } as any);
 }
 
 function runHardisStart(checkOnly: boolean): Promise<void> {
@@ -41,9 +41,9 @@ function runHardisStart(checkOnly: boolean): Promise<void> {
   });
 }
 
-function runPostRetrieve(status?: string): Promise<void> {
-  // biome-ignore lint/suspicious/noExplicitAny: the hook reads only result.retrieveResult.response.status.
-  return scopedPostRetrieve.call(context, { result: { retrieveResult: { response: { status } } } } as any);
+function runPostRetrieve(status?: string, argv: string[] = []): Promise<void> {
+  // biome-ignore lint/suspicious/noExplicitAny: the hook reads only argv and result.retrieveResult.response.status.
+  return scopedPostRetrieve.call(context, { argv, result: { retrieveResult: { response: { status } } } } as any);
 }
 
 describe('hooks', () => {
@@ -220,6 +220,82 @@ describe('hooks', () => {
       await writeConfig({});
       await runPostRetrieve('Succeeded');
       expect(decomposeSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('JSON output', () => {
+    let stderrSpy: MockInstance<typeof process.stderr.write>;
+
+    beforeEach(() => {
+      stderrSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    });
+
+    afterEach(() => {
+      stderrSpy.mockRestore();
+      delete process.env.SF_CONTENT_TYPE;
+    });
+
+    function stderrText(): string {
+      return stderrSpy.mock.calls.map(([chunk]) => String(chunk)).join('');
+    }
+
+    function logOf(spy: typeof recomposeSpy): (msg: string) => void {
+      return (spy.mock.calls[0][0] as { log: (msg: string) => void }).log;
+    }
+
+    it('detects --json and SF_CONTENT_TYPE=JSON', () => {
+      expect(isJsonOutput(['-x', 'manifest/package.xml', '--json'], {})).toBe(true);
+      expect(isJsonOutput(['-x', 'manifest/package.xml'], {})).toBe(false);
+      expect(isJsonOutput(['--', '--json'], {})).toBe(false);
+      expect(isJsonOutput([], { SF_CONTENT_TYPE: 'json' })).toBe(true);
+      expect(isJsonOutput([], { SF_CONTENT_TYPE: 'text' })).toBe(false);
+      expect(isJsonOutput(undefined, {})).toBe(false);
+    });
+
+    it('prerun logs to stdout without --json', async () => {
+      await writeConfig({ metadataSuffixes: 'flow' });
+      await runPrerun('project:deploy:start');
+      logOf(recomposeSpy)('recomposed');
+      expect(logs).toEqual(['recomposed']);
+      expect(stderrSpy).not.toHaveBeenCalled();
+    });
+
+    it('prerun logs to stderr under --json', async () => {
+      await writeConfig({ metadataSuffixes: 'flow' });
+      await runPrerun('project:deploy:start', ['--manifest', 'package.xml', '--json']);
+      logOf(recomposeSpy)('recomposed');
+      expect(logs).toEqual([]);
+      expect(stderrText()).toBe('recomposed\n');
+    });
+
+    it('scopedPostRetrieve logs to stderr under --json', async () => {
+      await writeConfig({ metadataSuffixes: 'flow' });
+      await runPostRetrieve('Succeeded', ['--json']);
+      logOf(decomposeSpy)('decomposed');
+      expect(logs).toEqual([]);
+      expect(stderrText()).toBe('decomposed\n');
+    });
+
+    it('scopedPostRetrieve logs to stderr under SF_CONTENT_TYPE=JSON', async () => {
+      await writeConfig({ metadataSuffixes: 'flow' });
+      process.env.SF_CONTENT_TYPE = 'JSON';
+      await runPostRetrieve('Succeeded');
+      logOf(decomposeSpy)('decomposed');
+      expect(logs).toEqual([]);
+      expect(stderrText()).toBe('decomposed\n');
+    });
+
+    it('the sfdx-hardis start hook reads --json from process.argv', async () => {
+      await writeConfig({ metadataSuffixes: 'flow', sfdxHardis: true });
+      const originalArgv = process.argv;
+      process.argv = ['node', 'sf', 'hardis:project:deploy:smart', '--json'];
+      try {
+        await runHardisStart(false);
+      } finally {
+        process.argv = originalArgv;
+      }
+      expect(logs).toEqual([]);
+      expect(stderrText()).toContain('Recomposing metadata before the sfdx-hardis deployment');
     });
   });
 
