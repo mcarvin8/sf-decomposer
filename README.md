@@ -102,7 +102,7 @@ Add `.sfdecomposer.config.json` to your project root. Copy and customize one of 
 | Option                       | Required    | Description                                                                                                                                                                                                                     |
 | ---------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `metadataSuffixes`           | Conditional | Comma-separated metadata suffixes to decompose/recompose. Required unless `manifest` is set; when both are set, run is scoped to the intersection.                                                                              |
-| `manifest`                   | Conditional | Path (relative to project root) to a `package.xml` manifest. When set, only listed components are decomposed/recomposed.                                                                                                        |
+| `manifest`                   | Conditional | Path (relative to project root) to a `package.xml` manifest. When set, only listed components are decomposed/recomposed. The post-retrieve hook uses the retrieve command's own `-x`/`--manifest` instead when it has one.      |
 | `ignorePackageDirectories`   | No          | Comma-separated package directories to skip.                                                                                                                                                                                    |
 | `prePurge`                   | No          | Remove existing decomposed files before decomposing (default: false).                                                                                                                                                           |
 | `postPurge`                  | No          | After decompose: remove originals; after recompose: remove decomposed files (default: false).                                                                                                                                   |
@@ -712,6 +712,7 @@ For a comprehensive breakdown of supported, leaf-only, and unsupported metadata 
 - Folder members (e.g. `MyFolder/MyReport`) resolve by walking the folder.
 - Types the plugin does not support (e.g. `CustomObject`, `ApexClass`) are skipped with a warning, so the same manifest can drive both deploys and decomposer runs.
 - If both `--metadata-type` and `--manifest` are supplied, the run is scoped to their intersection.
+- The post-retrieve hook follows the retrieve: after `sf project retrieve start -x <manifest>`, it decomposes only the components in that manifest (still narrowed by `metadataSuffixes`), in place of the config's `manifest`. A config that sets neither `metadataSuffixes` nor `manifest` still turns the hook off. Tools that generate a manifest for each retrieve, such as several sfdx-hardis commands, get scoped decomposes this way.
 
 Example manifest:
 

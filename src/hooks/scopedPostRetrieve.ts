@@ -3,7 +3,7 @@
 import { Command, Config, Hook } from '@oclif/core';
 
 import { decomposeMetadataTypes } from '../core/decomposeMetadataTypes.js';
-import { buildDecomposeOptions, hookLogger, loadHookConfig } from './shared/hookConfig.js';
+import { buildDecomposeOptions, commandManifest, hookLogger, loadHookConfig } from './shared/hookConfig.js';
 
 // Local stand-in for SDR's ScopedPostRetrieve -- only the field the hook actually reads.
 type RetrieveHookResult = {
@@ -41,6 +41,12 @@ export const scopedPostRetrieve: HookFunction = async function (options) {
 
   const decomposeOptions = buildDecomposeOptions(configFile, hookLogger(this, options.argv));
   if (!decomposeOptions) return;
+
+  // A retrieve run with its own manifest (sfdx-hardis generates one for several of its retrieves) only
+  // decomposes what that manifest names, in place of the config's manifest. metadataSuffixes still
+  // narrows it, as it narrows the config's manifest. Checked after the config's own scope, so a config
+  // that names neither types nor a manifest stays a no-op.
+  decomposeOptions.manifest = commandManifest(options.argv) ?? decomposeOptions.manifest;
 
   await decomposeMetadataTypes(decomposeOptions);
 };
