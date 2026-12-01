@@ -18,6 +18,7 @@ import { prerun } from '../../src/hooks/prerun.js';
 import { scopedPostRetrieve } from '../../src/hooks/scopedPostRetrieve.js';
 import { sfdxHardisRetrieveDone } from '../../src/hooks/sfdxHardisRetrieveDone.js';
 import { sfdxHardisStart } from '../../src/hooks/sfdxHardisStart.js';
+import { sfdxHardisTestSelection } from '../../src/hooks/sfdxHardisTestSelection.js';
 import {
   buildRecomposeOptions,
   commandManifest,
@@ -34,11 +35,11 @@ function runPrerun(commandId: string, argv: string[] = []): Promise<unknown> {
   return prerun.call(context, { Command: { id: commandId }, argv } as any);
 }
 
-function runHardisStart(checkOnly: boolean): Promise<void> {
+function runHardisStart(checkOnly: boolean, commandId = 'hardis:project:deploy:start'): Promise<void> {
   return sfdxHardisStart.call(context, {
     payloadVersion: 1,
     event: checkOnly ? 'sfdx-hardis:validation-start' : 'sfdx-hardis:deployment-start',
-    commandId: 'hardis:project:deploy:smart',
+    commandId,
     reportDir: 'hardis-report',
     currentBranch: null,
     pullRequest: null,
@@ -64,6 +65,21 @@ function runHardisRetrieveDone(status: 'success' | 'failed', manifest: string | 
     pullRequest: null,
     org: { username: null },
     data: { status, manifest, metadata: [], sourcePaths: [], packageNames: [] },
+    // biome-ignore lint/suspicious/noExplicitAny: the oclif Config is never read by the hook.
+    config: {} as any,
+  });
+}
+
+function runHardisTestSelection(packageXmlFile: string, checkOnly = true, delta = true): Promise<void> {
+  return sfdxHardisTestSelection.call(context, {
+    payloadVersion: 1,
+    event: 'sfdx-hardis:test-selection',
+    commandId: 'hardis:project:deploy:smart',
+    reportDir: 'hardis-report',
+    currentBranch: null,
+    pullRequest: null,
+    org: { username: null },
+    data: { checkOnly, packageXmlFile, delta, testLevel: 'RunLocalTests', testClasses: [], selectionFile: 'unused' },
     // biome-ignore lint/suspicious/noExplicitAny: the oclif Config is never read by the hook.
     config: {} as any,
   });
@@ -178,6 +194,61 @@ describe('hooks', () => {
       await writeConfig({ metadataSuffixes: 'flow', sfdxHardis: true });
       recomposeSpy.mockRejectedValueOnce(new Error('boom'));
       await expect(runHardisStart(false)).rejects.toThrow('boom');
+      expect(process.env[HARDIS_RECOMPOSED_ENV]).toBeUndefined();
+    });
+  });
+
+  describe('sfdx-hardis deploy:smart test-selection', () => {
+    it('the start hook leaves deploy:smart to test-selection', async () => {
+      await writeConfig({ metadataSuffixes: 'flow', sfdxHardis: true });
+      await runHardisStart(false, 'hardis:project:deploy:smart');
+      expect(recomposeSpy).not.toHaveBeenCalled();
+      expect(process.env[HARDIS_RECOMPOSED_ENV]).toBeUndefined();
+    });
+
+    it('does nothing without a config file', async () => {
+      await runHardisTestSelection(join(repo, 'delta.xml'));
+      expect(recomposeSpy).not.toHaveBeenCalled();
+    });
+
+    it('does nothing unless sfdxHardis is true', async () => {
+      await writeConfig({ metadataSuffixes: 'flow' });
+      await runHardisTestSelection(join(repo, 'delta.xml'));
+      expect(recomposeSpy).not.toHaveBeenCalled();
+      expect(process.env[HARDIS_RECOMPOSED_ENV]).toBeUndefined();
+    });
+
+    it('does nothing when the config names no types or manifest', async () => {
+      await writeConfig({ sfdxHardis: true });
+      await runHardisTestSelection(join(repo, 'delta.xml'));
+      expect(recomposeSpy).not.toHaveBeenCalled();
+    });
+
+    it("recomposes only the final package.xml, in place of the config's manifest", async () => {
+      await writeConfig({ metadataSuffixes: 'flow', manifest: 'manifest/package.xml', sfdxHardis: true });
+      const delta = join(repo, 'tmp', 'package-delta.xml');
+      await runHardisTestSelection(delta);
+      expect(recomposeSpy).toHaveBeenCalledOnce();
+      expect(recomposeSpy.mock.calls[0][0]).toMatchObject({ metadataTypes: ['flow'], manifest: delta });
+      expect(logs.some((msg) => msg.includes('sfdx-hardis validation') && msg.includes('delta'))).toBe(true);
+    });
+
+    it('recomposes once across deploy:smart and its child deploy prerun', async () => {
+      await writeConfig({ metadataSuffixes: 'flow', sfdxHardis: true });
+      await runHardisStart(false, 'hardis:project:deploy:smart');
+      await runHardisTestSelection(join(repo, 'package.xml'), false, false);
+      expect(recomposeSpy).toHaveBeenCalledOnce();
+      expect(logs.some((msg) => msg.includes('sfdx-hardis deployment') && !msg.includes('delta'))).toBe(true);
+      expect(process.env[HARDIS_RECOMPOSED_ENV]).toBe(repo);
+
+      await runPrerun('project:deploy:start', ['--manifest', join(repo, 'package.xml')]);
+      expect(recomposeSpy).toHaveBeenCalledOnce();
+    });
+
+    it('leaves the marker unset when the recompose fails, so the deploy prerun retries', async () => {
+      await writeConfig({ metadataSuffixes: 'flow', sfdxHardis: true });
+      recomposeSpy.mockRejectedValueOnce(new Error('boom'));
+      await expect(runHardisTestSelection(join(repo, 'package.xml'))).rejects.toThrow('boom');
       expect(process.env[HARDIS_RECOMPOSED_ENV]).toBeUndefined();
     });
   });
@@ -456,7 +527,7 @@ describe('hooks', () => {
     it('the sfdx-hardis start hook reads --json from process.argv', async () => {
       await writeConfig({ metadataSuffixes: 'flow', sfdxHardis: true });
       const originalArgv = process.argv;
-      process.argv = ['node', 'sf', 'hardis:project:deploy:smart', '--json'];
+      process.argv = ['node', 'sf', 'hardis:project:deploy:start', '--json'];
       try {
         await runHardisStart(false);
       } finally {

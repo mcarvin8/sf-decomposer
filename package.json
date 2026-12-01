@@ -86,7 +86,8 @@
       "prerun": "./lib/hooks/prerun",
       "sfdx-hardis:validation-start": "./lib/hooks/sfdxHardisStart",
       "sfdx-hardis:deployment-start": "./lib/hooks/sfdxHardisStart",
-      "sfdx-hardis:retrieve-done": "./lib/hooks/sfdxHardisRetrieveDone"
+      "sfdx-hardis:retrieve-done": "./lib/hooks/sfdxHardisRetrieveDone",
+      "sfdx-hardis:test-selection": "./lib/hooks/sfdxHardisTestSelection"
     },
     "flexibleTaxonomy": true
   },

@@ -26,6 +26,9 @@ export const HARDIS_RECOMPOSED_ENV = 'SF_DECOMPOSER_HARDIS_RECOMPOSED';
  */
 export const HARDIS_RETRIEVE_MARKER_ENV = 'SF_DECOMPOSER_HARDIS_RETRIEVE_MARKER';
 
+/** The sfdx-hardis deployment that sends sfdx-hardis:test-selection, once its package.xml is final. */
+export const HARDIS_SMART_DEPLOY_COMMAND = 'hardis:project:deploy:smart';
+
 /** The command id of the sfdx-hardis retrieve that sends sfdx-hardis:retrieve-done. */
 export const HARDIS_RETRIEVE_COMMAND = 'hardis:source:retrieve';
 
