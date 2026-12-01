@@ -3,6 +3,7 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { getRepoRoot } from '../service/core/getRepoRoot.js';
+import { isLabelShard, readLabelsFileName } from '../service/core/labelsFile.js';
 import { buildPackageDirectoryIndex } from './getPackageDirectories.js';
 import {
   parentForInFileChildSuffix,
@@ -13,6 +14,14 @@ import {
 import { RegistryAccess } from './registry/registryAccess.js';
 import { resolveManifestComponents } from './registry/resolveManifestComponents.js';
 import { MetadataType } from './registry/types.js';
+import { directoryOccupancy, isDecomposedDirOfType } from './sharedDirectories.js';
+
+/**
+ * What the manifest is resolved for. Decompose needs each component's XML file. Recompose also finds a
+ * component by its decomposed directory alone, as a checkout that commits only the decomposed files
+ * (decompose --postpurge) has no XML file to find.
+ */
+export type ManifestOperation = 'decompose' | 'recompose';
 
 export type ManifestFilter = {
   // Maps metadata suffix to the set of absolute parent metadata xml file paths
@@ -22,6 +31,9 @@ export type ManifestFilter = {
   suffixes: string[];
   // Non-wildcard manifest members whose XML file was not found in local source.
   unresolvedComponents: Array<{ type: string; member: string }>;
+  // Recompose only: suffixes the manifest lists with a wildcard. They have no entry in
+  // parentXmlsBySuffix, so the whole type is recomposed, decomposed-only components included.
+  wholeTypeSuffixes: Set<string>;
   // The package-directory index already built here to resolve manifest entries, covering every
   // parent type's directoryName found in the manifest. Callers (decomposeMetadataTypes.ts etc.)
   // reuse this directly in manifest mode instead of building a second, redundant one -- every
@@ -39,6 +51,7 @@ export async function parseManifest(
   manifestPath: string,
   ignoreDirs: string[] | undefined,
   repoRootOverride?: string,
+  operation: ManifestOperation = 'decompose',
 ): Promise<ManifestFilter> {
   const { repoRoot } = repoRootOverride
     ? { repoRoot: repoRootOverride }
@@ -102,13 +115,18 @@ export async function parseManifest(
       // Stryker disable next-line ConditionalExpression
       if (typeDirs.length === 0) {
         const unresolvedMembers = wildcard ? [] : [...parentMembers];
-        return { suffix: selector, xmlPaths: new Set<string>(), unresolvedMembers };
+        return { suffix: selector, xmlPaths: new Set<string>(), unresolvedMembers, wholeType: false };
       }
 
       const xmlPaths = new Set<string>();
       const resolvedMembers = new Set<string>();
       // Stryker disable next-line ArrayDeclaration
       const resolveTasks: Array<Promise<void>> = [];
+
+      // A recompose wildcard takes the whole type: suffix-mode recompose finds every decomposed directory.
+      if (wildcard && operation === 'recompose') {
+        return { suffix: selector, xmlPaths: new Set<string>(), unresolvedMembers: [], wholeType: true };
+      }
 
       if (wildcard) {
         resolveTasks.push(
@@ -122,7 +140,7 @@ export async function parseManifest(
       for (const member of parentMembers) {
         resolveTasks.push(
           ...typeDirs.map(async (typeDir) => {
-            const xmlPath = await resolveMemberXml(typeDir, parentType, member);
+            const xmlPath = await resolveMemberXml(typeDir, parentType, member, operation);
             if (xmlPath) {
               xmlPaths.add(xmlPath);
               resolvedMembers.add(member);
@@ -134,20 +152,27 @@ export async function parseManifest(
       await Promise.all(resolveTasks);
 
       const unresolvedMembers = [...parentMembers].filter((m) => !resolvedMembers.has(m));
-      return { suffix: selector, xmlPaths, unresolvedMembers };
+      return { suffix: selector, xmlPaths, unresolvedMembers, wholeType: false };
     }),
   );
 
   const unresolvedComponents: Array<{ type: string; member: string }> = [];
+  const wholeTypeSuffixes = new Set<string>();
 
   for (const entry of resolvedPerGroup) {
     // Stryker disable next-line ConditionalExpression
     /* v8 ignore next -- @preserve: undefined only reachable via the suffix-less branch already ignored above. */
     if (!entry) continue;
-    const { suffix, xmlPaths, unresolvedMembers } = entry;
+    const { suffix, xmlPaths, unresolvedMembers, wholeType } = entry;
 
     for (const member of unresolvedMembers) {
       unresolvedComponents.push({ type: suffix, member });
+    }
+
+    if (wholeType) {
+      wholeTypeSuffixes.add(suffix);
+      orderedSuffixes.push(suffix);
+      continue;
     }
 
     if (xmlPaths.size === 0) continue;
@@ -158,7 +183,7 @@ export async function parseManifest(
     orderedSuffixes.push(suffix);
   }
 
-  return { parentXmlsBySuffix, suffixes: orderedSuffixes, unresolvedComponents, directoryIndex };
+  return { parentXmlsBySuffix, suffixes: orderedSuffixes, unresolvedComponents, wholeTypeSuffixes, directoryIndex };
 }
 
 /**
@@ -173,6 +198,7 @@ export async function resolveEffectiveMetadataTypes(
   ignoreDirs: string[] | undefined,
   repoRoot: string | undefined,
   log: (message: string) => void,
+  operation: ManifestOperation = 'decompose',
 ): Promise<{ manifestFilter: ManifestFilter | undefined; effectiveTypes: string[] }> {
   let manifestFilter: ManifestFilter | undefined;
   let effectiveTypes: string[];
@@ -181,7 +207,7 @@ export async function resolveEffectiveMetadataTypes(
   for (const type of requestedTypes ?? []) warnIfSharedSuffix(type, log);
 
   if (manifest) {
-    manifestFilter = await parseManifest(manifest, ignoreDirs, repoRoot);
+    manifestFilter = await parseManifest(manifest, ignoreDirs, repoRoot, operation);
     for (const { type, member } of manifestFilter.unresolvedComponents) {
       log(`Warning: manifest component ${type}:${member} not found in local source; skipping.`);
     }
@@ -244,7 +270,14 @@ async function resolveMemberXml(
   typeDir: string,
   parentType: MetadataType,
   member: string,
+  operation: ManifestOperation,
 ): Promise<string | undefined> {
+  const xmlPath = await findMemberXml(typeDir, parentType, member);
+  if (xmlPath || operation !== 'recompose') return xmlPath;
+  return findDecomposedMember(typeDir, parentType, member);
+}
+
+async function findMemberXml(typeDir: string, parentType: MetadataType, member: string): Promise<string | undefined> {
   const { suffix, folderType } = parentType;
   // Stryker disable next-line all
   /* v8 ignore next -- @preserve: types reaching this point always have a suffix. */
@@ -274,6 +307,44 @@ async function resolveMemberXml(
 
   const candidate = join(typeDir, `${member}.${suffix}-meta.xml`);
   return (await exists(candidate)) ? resolve(candidate) : undefined;
+}
+
+/**
+ * Recompose only: a member whose XML file is missing but whose decomposed files are there (decompose
+ * --postpurge removed the XML file). Returns the path recompose rebuilds the XML file at, which is what
+ * recomposeFromManifest derives the decomposed directory from.
+ */
+async function findDecomposedMember(
+  typeDir: string,
+  parentType: MetadataType,
+  member: string,
+): Promise<string | undefined> {
+  const { suffix, folderType } = parentType;
+  // Stryker disable next-line all
+  /* v8 ignore next -- @preserve: types reaching this point always have a suffix. */
+  if (!suffix) return undefined;
+
+  // Labels decompose into flat label files in the labels directory itself.
+  if (parentType.name === 'CustomLabels') {
+    const files = await readdir(typeDir).catch(() => [] as string[]);
+    return files.some(isLabelShard) ? resolve(typeDir, await readLabelsFileName(typeDir)) : undefined;
+  }
+
+  const componentDir = join(typeDir, member);
+  if (!(await isDirectory(componentDir))) return undefined;
+
+  // A component folder (e.g. bots/<Bot>/) belongs to its member: recompose rebuilds what it holds.
+  if (usesComponentFolders(parentType) && !folderType) {
+    return resolve(componentDir, `${member}.${suffix}-meta.xml`);
+  }
+
+  // `<typeDir>/<member>/` (or `<typeDir>/<folder>/<name>/`) must be this type's decomposed directory:
+  // another type sharing the directory, or a folder that isn't metadata, is not this member.
+  const { others } = directoryOccupancy(`${parentType.directoryName}`, suffix);
+  const owned = await isDecomposedDirOfType(componentDir, suffix, parentType.name, { shared: others.length > 0 }).catch(
+    () => false,
+  );
+  return owned ? resolve(`${componentDir}.${suffix}-meta.xml`) : undefined;
 }
 
 async function listParentXmlPaths(typeDir: string, parentType: MetadataType): Promise<string[]> {
@@ -309,6 +380,10 @@ async function listParentXmlPaths(typeDir: string, parentType: MetadataType): Pr
   return entries
     .filter((entry) => entry.isFile() && entry.name.endsWith(metaEnding))
     .map((entry) => resolve(join(typeDir, entry.name)));
+}
+
+async function isDirectory(path: string): Promise<boolean> {
+  return (await stat(path).catch(() => undefined))?.isDirectory() ?? false;
 }
 
 async function exists(path: string): Promise<boolean> {

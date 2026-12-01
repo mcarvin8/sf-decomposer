@@ -712,6 +712,7 @@ For a comprehensive breakdown of supported, leaf-only, and unsupported metadata 
 - Folder members (e.g. `MyFolder/MyReport`) resolve by walking the folder.
 - Types the plugin does not support (e.g. `CustomObject`, `ApexClass`) are skipped with a warning, so the same manifest can drive both deploys and decomposer runs.
 - If both `--metadata-type` and `--manifest` are supplied, the run is scoped to their intersection.
+- Recompose finds a component by its decomposed files alone, so a manifest works in projects that commit only the decomposed files (decompose `--postpurge`). A wildcard recomposes every decomposed component of the type. Decompose still needs the component's XML file.
 - The post-retrieve hook follows the retrieve: after `sf project retrieve start -x <manifest>`, it decomposes only the components in that manifest (still narrowed by `metadataSuffixes`), in place of the config's `manifest`. A config that sets neither `metadataSuffixes` nor `manifest` still turns the hook off. Tools that generate a manifest for each retrieve, such as several sfdx-hardis commands, get scoped decomposes this way.
 
 Example manifest:
