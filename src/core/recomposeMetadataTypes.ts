@@ -21,6 +21,7 @@ export async function recomposeMetadataTypes(options: RecomposeOptions): Promise
     ignoreDirs,
     repoRoot,
     log,
+    'recompose',
   );
 
   if (effectiveTypes.length === 0) {

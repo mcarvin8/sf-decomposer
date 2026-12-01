@@ -1,6 +1,6 @@
 'use strict';
 
-import { cp, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, type Mock, vi } from 'vitest';
@@ -625,6 +625,211 @@ describe('decomposer manifest scoping - labels, bot, wildcard, errors', () => {
           log,
         }),
       ).rejects.toThrow(/Either --metadata-type or --manifest/);
+    } finally {
+      vi.spyOn(process, 'cwd').mockRestore();
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+const DECOMPOSED_ONLY_MANIFEST_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<Package xmlns="http://soap.sforce.com/2006/04/metadata">
+  <types>
+    <members>HR_Admin</members>
+    <name>PermissionSet</name>
+  </types>
+  <types>
+    <members>Case</members>
+    <name>Workflow</name>
+  </types>
+  <types>
+    <members>CustomLabels</members>
+    <name>CustomLabels</name>
+  </types>
+  <types>
+    <members>Assessment_Bot</members>
+    <name>Bot</name>
+  </types>
+  <version>58.0</version>
+</Package>
+`;
+
+const PERMSET_WILDCARD_MANIFEST_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<Package xmlns="http://soap.sforce.com/2006/04/metadata">
+  <types>
+    <members>*</members>
+    <name>PermissionSet</name>
+  </types>
+  <version>58.0</version>
+</Package>
+`;
+
+const NOT_DECOMPOSED_MANIFEST_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<Package xmlns="http://soap.sforce.com/2006/04/metadata">
+  <types>
+    <members>Not_A_PermSet</members>
+    <members>Missing_PermSet</members>
+    <name>PermissionSet</name>
+  </types>
+  <version>58.0</version>
+</Package>
+`;
+
+// A checkout that commits only the decomposed files (decompose --postpurge) has no XML file for
+// recompose's manifest to find: the decomposed directory has to be enough.
+describe('decomposer manifest scoping - recompose without the XML files (decompose --postpurge)', () => {
+  const originalDirectory: string = resolve('fixtures/package-dir-1');
+  const originalDirectory2: string = resolve('fixtures/package-dir-2');
+  const configFile = {
+    packageDirectories: [{ path: 'force-app', default: true }, { path: 'package' }],
+    namespace: '',
+    sfdcLoginUrl: 'https://login.salesforce.com',
+    sourceApiVersion: '58.0',
+  };
+
+  async function setupTempProject(manifestBody: string): Promise<string> {
+    const dir = await mkdtemp(join(tmpdir(), 'manifest-decomposed-only-'));
+    await cp(originalDirectory, join(dir, 'force-app'), { recursive: true, force: true });
+    await cp(originalDirectory2, join(dir, 'package'), { recursive: true, force: true });
+    await writeFile(join(dir, SFDX_CONFIG_FILE), JSON.stringify(configFile, null, 2));
+    await writeFile(join(dir, 'package.xml'), manifestBody);
+    vi.spyOn(process, 'cwd').mockReturnValue(dir);
+    return dir;
+  }
+
+  function decomposeWithPostpurge(log: Mock, manifest: string | undefined, metadataTypes?: string[]) {
+    return decomposeMetadataTypes({
+      metadataTypes,
+      prepurge: true,
+      postpurge: true,
+      format: 'xml',
+      strategy: 'unique-id',
+      decomposeNestedPerms: false,
+      ignoreDirs: undefined,
+      manifest,
+      log,
+    });
+  }
+
+  afterAll(() => {
+    vi.spyOn(process, 'cwd').mockRestore();
+  });
+
+  it('recomposes listed components from their decomposed files alone', async () => {
+    const dir = await setupTempProject(DECOMPOSED_ONLY_MANIFEST_XML);
+    const log = vi.fn();
+    try {
+      await decomposeWithPostpurge(log, 'package.xml');
+      const permSetsDir = join(dir, 'force-app', 'permissionsets');
+      expect(await dirHasEntry(permSetsDir, 'HR_Admin.permissionset-meta.xml')).toBe(false);
+      expect(await dirHasEntry(join(dir, 'force-app', 'labels'), 'CustomLabels.labels-meta.xml')).toBe(false);
+      expect(await dirHasEntry(join(dir, 'package', 'bots', 'Assessment_Bot'), 'Assessment_Bot.bot-meta.xml')).toBe(
+        false,
+      );
+
+      log.mockClear();
+      await recomposeMetadataTypes({
+        metadataTypes: undefined,
+        postpurge: true,
+        ignoreDirs: undefined,
+        manifest: 'package.xml',
+        log,
+      });
+
+      const output = log.mock.calls.flat().join('\n');
+      expect(output).not.toContain('not found in local source');
+      for (const type of ['permissionset', 'workflow', 'labels', 'bot']) {
+        expect(output).toContain(`All metadata files have been recomposed for the metadata type: ${type}`);
+      }
+      for (const [original, recomposed] of [
+        [
+          resolve(originalDirectory, 'permissionsets', 'HR_Admin.permissionset-meta.xml'),
+          join(permSetsDir, 'HR_Admin.permissionset-meta.xml'),
+        ],
+        [
+          resolve(originalDirectory, 'workflows', 'Case.workflow-meta.xml'),
+          join(dir, 'force-app', 'workflows', 'Case.workflow-meta.xml'),
+        ],
+      ]) {
+        expect(await readFile(recomposed, 'utf-8')).toEqual(await readFile(original, 'utf-8'));
+      }
+      await compareDirectories(resolve(originalDirectory, 'labels'), join(dir, 'force-app', 'labels'));
+      await compareDirectories(
+        resolve(originalDirectory2, 'bots', 'Assessment_Bot'),
+        join(dir, 'package', 'bots', 'Assessment_Bot'),
+      );
+    } finally {
+      vi.spyOn(process, 'cwd').mockRestore();
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('recomposes a wildcard type from its decomposed files alone', async () => {
+    const dir = await setupTempProject(PERMSET_WILDCARD_MANIFEST_XML);
+    const log = vi.fn();
+    try {
+      await decomposeWithPostpurge(log, undefined, ['permissionset']);
+      expect(await dirHasEntry(join(dir, 'force-app', 'permissionsets'), 'HR_Admin.permissionset-meta.xml')).toBe(
+        false,
+      );
+
+      log.mockClear();
+      await recomposeMetadataTypes({
+        metadataTypes: undefined,
+        postpurge: true,
+        ignoreDirs: undefined,
+        manifest: 'package.xml',
+        log,
+      });
+
+      expect(log.mock.calls.flat().join('\n')).toContain(
+        'All metadata files have been recomposed for the metadata type: permissionset',
+      );
+      await compareDirectories(resolve(originalDirectory, 'permissionsets'), join(dir, 'force-app', 'permissionsets'));
+    } finally {
+      vi.spyOn(process, 'cwd').mockRestore();
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("doesn't take a folder that isn't the type's decomposed directory for a component", async () => {
+    const dir = await setupTempProject(NOT_DECOMPOSED_MANIFEST_XML);
+    const log = vi.fn();
+    try {
+      const notAPermSet = join(dir, 'force-app', 'permissionsets', 'Not_A_PermSet');
+      await mkdir(notAPermSet);
+      await writeFile(join(notAPermSet, 'notes.txt'), 'not metadata');
+
+      await recomposeMetadataTypes({
+        metadataTypes: undefined,
+        postpurge: false,
+        ignoreDirs: undefined,
+        manifest: 'package.xml',
+        log,
+      });
+
+      const output = log.mock.calls.flat().join('\n');
+      expect(output).toContain('manifest component permissionset:Not_A_PermSet not found in local source');
+      expect(output).toContain('manifest component permissionset:Missing_PermSet not found in local source');
+      expect(await dirHasEntry(join(dir, 'force-app', 'permissionsets'), 'Not_A_PermSet.permissionset-meta.xml')).toBe(
+        false,
+      );
+    } finally {
+      vi.spyOn(process, 'cwd').mockRestore();
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('still needs the XML file to decompose', async () => {
+    const dir = await setupTempProject(DECOMPOSED_ONLY_MANIFEST_XML);
+    const log = vi.fn();
+    try {
+      await decomposeWithPostpurge(log, 'package.xml');
+      log.mockClear();
+      await decomposeWithPostpurge(log, 'package.xml');
+      expect(log.mock.calls.flat().join('\n')).toContain(
+        'manifest component permissionset:HR_Admin not found in local source',
+      );
     } finally {
       vi.spyOn(process, 'cwd').mockRestore();
       await rm(dir, { recursive: true, force: true });
