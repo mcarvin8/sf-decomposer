@@ -5,6 +5,22 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [7.19.0](https://github.com/mcarvin8/sf-decomposer/compare/v7.18.0...v7.19.0) (2026-12-01)
+
+
+### Features
+
+* decompose after sfdx-hardis retrieve-done ([#724](https://github.com/mcarvin8/sf-decomposer/issues/724)) ([c311e00](https://github.com/mcarvin8/sf-decomposer/commit/c311e00798e72c23e1e5a93ea4372d6197251c97))
+* **metadata:** support ComputeApp ([#720](https://github.com/mcarvin8/sf-decomposer/issues/720)) ([61415ef](https://github.com/mcarvin8/sf-decomposer/commit/61415ef88fe04662da3b8e09c0404f07188b514d))
+* recompose only the deployed package.xml in sfdx-hardis deploy:smart ([#727](https://github.com/mcarvin8/sf-decomposer/issues/727)) ([6705ce8](https://github.com/mcarvin8/sf-decomposer/commit/6705ce823bf39a2d8779e504793d09612e9e8b14))
+* scope the post-retrieve decompose to the retrieve command's manifest ([#723](https://github.com/mcarvin8/sf-decomposer/issues/723)) ([18b806d](https://github.com/mcarvin8/sf-decomposer/commit/18b806d53d0bd5db69cd66c7b78d003b7b8fb1f0))
+
+
+### Bug Fixes
+
+* recompose decomposed-only components in manifest mode ([#726](https://github.com/mcarvin8/sf-decomposer/issues/726)) ([61d7476](https://github.com/mcarvin8/sf-decomposer/commit/61d74767c0d0eccaeb3d73b7a012441b1dacd56d))
+* send hook messages to stderr when a command prints JSON ([#722](https://github.com/mcarvin8/sf-decomposer/issues/722)) ([e4b5521](https://github.com/mcarvin8/sf-decomposer/commit/e4b55211b3a464284afe7e87cecd346fd8254db8))
+
 ## [7.18.0](https://github.com/mcarvin8/sf-decomposer/compare/v7.17.0...v7.18.0) (2026-11-26)
 
 
