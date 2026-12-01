@@ -1,7 +1,9 @@
 'use strict';
 
-import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 
 import { HOOK_CONFIG_JSON } from '../../helpers/constants.js';
 import { ConfigFile, DecomposeOptions, RecomposeOptions } from '../../helpers/types.js';
@@ -14,6 +16,45 @@ import { getRepoRoot } from '../../service/core/getRepoRoot.js';
  * never see it, so they still recompose.
  */
 export const HARDIS_RECOMPOSED_ENV = 'SF_DECOMPOSER_HARDIS_RECOMPOSED';
+
+/**
+ * The sfdx-hardis retrieve dedupe. The prerun hook sets this, for `hardis:source:retrieve`, to a temp file
+ * path that doesn't exist yet. The retrieve command sfdx-hardis runs as a child process inherits it, and
+ * a post-retrieve hook that decomposes there creates the file. The sfdx-hardis:retrieve-done hook then
+ * skips when the file exists, so a retrieve is decomposed once, whether the child command fires the
+ * post-retrieve hook (`sf project retrieve start`) or not (`sfdx force:source:retrieve`, today).
+ */
+export const HARDIS_RETRIEVE_MARKER_ENV = 'SF_DECOMPOSER_HARDIS_RETRIEVE_MARKER';
+
+/** The command id of the sfdx-hardis retrieve that sends sfdx-hardis:retrieve-done. */
+export const HARDIS_RETRIEVE_COMMAND = 'hardis:source:retrieve';
+
+export function newHardisRetrieveMarker(): string {
+  return join(tmpdir(), `sf-decomposer-hardis-retrieve-${process.pid}-${randomUUID()}`);
+}
+
+/** Records that a post-retrieve hook decomposed, when an sfdx-hardis retrieve started this command. */
+export async function markHardisRetrieveDecomposed(env: NodeJS.ProcessEnv = process.env): Promise<void> {
+  const marker = env[HARDIS_RETRIEVE_MARKER_ENV];
+  if (marker) {
+    await writeFile(marker, '');
+  }
+}
+
+/** Whether the post-retrieve hook already decomposed this sfdx-hardis retrieve. Removes the marker. */
+export async function takeHardisRetrieveMarker(env: NodeJS.ProcessEnv = process.env): Promise<boolean> {
+  const marker = env[HARDIS_RETRIEVE_MARKER_ENV];
+  delete env[HARDIS_RETRIEVE_MARKER_ENV];
+  if (!marker) {
+    return false;
+  }
+  try {
+    await rm(marker);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Whether the running sf command prints its result as JSON on stdout: `--json` before any `--`, or

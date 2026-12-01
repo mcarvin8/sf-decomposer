@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -15,11 +16,13 @@ import { HOOK_CONFIG_JSON } from '../../src/helpers/constants.js';
 import type { ConfigFile } from '../../src/helpers/types.js';
 import { prerun } from '../../src/hooks/prerun.js';
 import { scopedPostRetrieve } from '../../src/hooks/scopedPostRetrieve.js';
+import { sfdxHardisRetrieveDone } from '../../src/hooks/sfdxHardisRetrieveDone.js';
 import { sfdxHardisStart } from '../../src/hooks/sfdxHardisStart.js';
 import {
   buildRecomposeOptions,
   commandManifest,
   HARDIS_RECOMPOSED_ENV,
+  HARDIS_RETRIEVE_MARKER_ENV,
   isJsonOutput,
 } from '../../src/hooks/shared/hookConfig.js';
 
@@ -49,6 +52,21 @@ function runHardisStart(checkOnly: boolean): Promise<void> {
 function runPostRetrieve(status?: string, argv: string[] = []): Promise<void> {
   // biome-ignore lint/suspicious/noExplicitAny: the hook reads only argv and result.retrieveResult.response.status.
   return scopedPostRetrieve.call(context, { argv, result: { retrieveResult: { response: { status } } } } as any);
+}
+
+function runHardisRetrieveDone(status: 'success' | 'failed', manifest: string | null = null): Promise<void> {
+  return sfdxHardisRetrieveDone.call(context, {
+    payloadVersion: 1,
+    event: 'sfdx-hardis:retrieve-done',
+    commandId: 'hardis:source:retrieve',
+    reportDir: 'hardis-report',
+    currentBranch: null,
+    pullRequest: null,
+    org: { username: null },
+    data: { status, manifest, metadata: [], sourcePaths: [], packageNames: [] },
+    // biome-ignore lint/suspicious/noExplicitAny: the oclif Config is never read by the hook.
+    config: {} as any,
+  });
 }
 
 describe('hooks', () => {
@@ -252,6 +270,96 @@ describe('hooks', () => {
       await writeConfig({});
       await runPostRetrieve('Succeeded', ['-x', 'manifest/package.xml']);
       expect(decomposeSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('sfdx-hardis retrieve-done', () => {
+    afterEach(() => {
+      delete process.env[HARDIS_RETRIEVE_MARKER_ENV];
+    });
+
+    it('does nothing without a config file', async () => {
+      await runHardisRetrieveDone('success');
+      expect(decomposeSpy).not.toHaveBeenCalled();
+    });
+
+    it('does nothing unless sfdxHardis is true', async () => {
+      await writeConfig({ metadataSuffixes: 'flow' });
+      await runHardisRetrieveDone('success');
+      expect(decomposeSpy).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when the config names no types or manifest', async () => {
+      await writeConfig({ sfdxHardis: true });
+      await runHardisRetrieveDone('success');
+      expect(decomposeSpy).not.toHaveBeenCalled();
+    });
+
+    it("decomposes after a retrieve, failed ones included, on the config's scope", async () => {
+      await writeConfig({ metadataSuffixes: 'flow', manifest: 'manifest/package.xml', sfdxHardis: true });
+      await runHardisRetrieveDone('failed');
+      expect(decomposeSpy).toHaveBeenCalledOnce();
+      expect(decomposeSpy.mock.calls[0][0]).toMatchObject({
+        metadataTypes: ['flow'],
+        manifest: 'manifest/package.xml',
+      });
+      expect(logs.some((msg) => msg.includes('hardis:source:retrieve, failed'))).toBe(true);
+    });
+
+    it("scopes to the retrieve's manifest", async () => {
+      await writeConfig({ metadataSuffixes: 'flow', sfdxHardis: true });
+      const manifest = join(repo, 'manifest', 'retrieve.xml');
+      await runHardisRetrieveDone('success', manifest);
+      expect(decomposeSpy.mock.calls[0][0]).toMatchObject({ metadataTypes: ['flow'], manifest });
+    });
+
+    it('prerun hands hardis:source:retrieve a marker path only when sfdxHardis is true', async () => {
+      await writeConfig({ metadataSuffixes: 'flow' });
+      await runPrerun('hardis:source:retrieve');
+      expect(process.env[HARDIS_RETRIEVE_MARKER_ENV]).toBeUndefined();
+
+      await writeConfig({ metadataSuffixes: 'flow', sfdxHardis: true });
+      await runPrerun('hardis:source:retrieve');
+      expect(process.env[HARDIS_RETRIEVE_MARKER_ENV]).toContain('sf-decomposer-hardis-retrieve-');
+      expect(recomposeSpy).not.toHaveBeenCalled();
+    });
+
+    it('decomposes once when the child retrieve fires the post-retrieve hook', async () => {
+      await writeConfig({ metadataSuffixes: 'flow', sfdxHardis: true });
+      await runPrerun('hardis:source:retrieve');
+      const marker = process.env[HARDIS_RETRIEVE_MARKER_ENV] as string;
+
+      // The `sf project retrieve start` child inherits the variable and decomposes.
+      await runPostRetrieve('Succeeded', ['-x', 'manifest/package.xml']);
+      expect(decomposeSpy).toHaveBeenCalledOnce();
+      expect(existsSync(marker)).toBe(true);
+
+      await runHardisRetrieveDone('success');
+      expect(decomposeSpy).toHaveBeenCalledOnce();
+      expect(existsSync(marker)).toBe(false);
+      expect(process.env[HARDIS_RETRIEVE_MARKER_ENV]).toBeUndefined();
+    });
+
+    it('decomposes when the child retrieve fires no post-retrieve hook', async () => {
+      await writeConfig({ metadataSuffixes: 'flow', sfdxHardis: true });
+      await runPrerun('hardis:source:retrieve');
+
+      // `sfdx force:source:retrieve` fires no post-retrieve hook: no marker file.
+      await runHardisRetrieveDone('success');
+      expect(decomposeSpy).toHaveBeenCalledOnce();
+      expect(process.env[HARDIS_RETRIEVE_MARKER_ENV]).toBeUndefined();
+    });
+
+    it("leaves no marker when the post-retrieve hook doesn't decompose", async () => {
+      await writeConfig({ metadataSuffixes: 'flow', sfdxHardis: true, skipPostRetrieveHook: true });
+      await runPrerun('hardis:source:retrieve');
+      const marker = process.env[HARDIS_RETRIEVE_MARKER_ENV] as string;
+
+      await runPostRetrieve('Succeeded');
+      expect(existsSync(marker)).toBe(false);
+
+      await runHardisRetrieveDone('success');
+      expect(decomposeSpy).toHaveBeenCalledOnce();
     });
   });
 

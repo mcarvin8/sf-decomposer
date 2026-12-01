@@ -3,7 +3,13 @@
 import { Command, Config, Hook } from '@oclif/core';
 
 import { decomposeMetadataTypes } from '../core/decomposeMetadataTypes.js';
-import { buildDecomposeOptions, commandManifest, hookLogger, loadHookConfig } from './shared/hookConfig.js';
+import {
+  buildDecomposeOptions,
+  commandManifest,
+  hookLogger,
+  loadHookConfig,
+  markHardisRetrieveDecomposed,
+} from './shared/hookConfig.js';
 
 // Local stand-in for SDR's ScopedPostRetrieve -- only the field the hook actually reads.
 type RetrieveHookResult = {
@@ -49,4 +55,6 @@ export const scopedPostRetrieve: HookFunction = async function (options) {
   decomposeOptions.manifest = commandManifest(options.argv) ?? decomposeOptions.manifest;
 
   await decomposeMetadataTypes(decomposeOptions);
+  // When hardis:source:retrieve started this command, tell its retrieve-done hook the decompose is done.
+  await markHardisRetrieveDecomposed();
 };

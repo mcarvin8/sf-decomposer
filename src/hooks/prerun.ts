@@ -3,9 +3,26 @@
 import { Hook } from '@oclif/core';
 
 import { recomposeMetadataTypes } from '../core/recomposeMetadataTypes.js';
-import { buildRecomposeOptions, HARDIS_RECOMPOSED_ENV, hookLogger, loadHookConfig } from './shared/hookConfig.js';
+import {
+  buildRecomposeOptions,
+  HARDIS_RECOMPOSED_ENV,
+  HARDIS_RETRIEVE_COMMAND,
+  HARDIS_RETRIEVE_MARKER_ENV,
+  hookLogger,
+  loadHookConfig,
+  newHardisRetrieveMarker,
+} from './shared/hookConfig.js';
 
 export const prerun: Hook<'prerun'> = async function (options) {
+  if (options.Command.id === HARDIS_RETRIEVE_COMMAND) {
+    // Before sfdx-hardis starts its retrieve child process: hand it the dedupe marker path.
+    const loaded = await loadHookConfig();
+    if (loaded?.configFile.sfdxHardis) {
+      process.env[HARDIS_RETRIEVE_MARKER_ENV] = newHardisRetrieveMarker();
+    }
+    return;
+  }
+
   if (!['project:deploy:validate', 'project:deploy:start'].includes(options.Command.id)) {
     return;
   }
