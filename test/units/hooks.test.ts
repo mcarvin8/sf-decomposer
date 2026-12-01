@@ -1,6 +1,6 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import type { Hook } from '@oclif/core';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 
@@ -16,7 +16,12 @@ import type { ConfigFile } from '../../src/helpers/types.js';
 import { prerun } from '../../src/hooks/prerun.js';
 import { scopedPostRetrieve } from '../../src/hooks/scopedPostRetrieve.js';
 import { sfdxHardisStart } from '../../src/hooks/sfdxHardisStart.js';
-import { buildRecomposeOptions, HARDIS_RECOMPOSED_ENV, isJsonOutput } from '../../src/hooks/shared/hookConfig.js';
+import {
+  buildRecomposeOptions,
+  commandManifest,
+  HARDIS_RECOMPOSED_ENV,
+  isJsonOutput,
+} from '../../src/hooks/shared/hookConfig.js';
 
 const logs: string[] = [];
 const context = { log: (msg: string) => logs.push(msg) } as unknown as Hook.Context;
@@ -220,6 +225,61 @@ describe('hooks', () => {
       await writeConfig({});
       await runPostRetrieve('Succeeded');
       expect(decomposeSpy).not.toHaveBeenCalled();
+    });
+
+    it("scopes to the retrieve command's manifest, resolved against its working directory", async () => {
+      await writeConfig({ metadataSuffixes: 'flow,permissionset' });
+      await runPostRetrieve('Succeeded', ['-x', 'manifest/retrieved.xml', '-o', 'myOrg']);
+      expect(decomposeSpy.mock.calls[0][0]).toMatchObject({
+        metadataTypes: ['flow', 'permissionset'],
+        manifest: resolve(repo, 'manifest/retrieved.xml'),
+      });
+    });
+
+    it("prefers the command's manifest over the config's", async () => {
+      await writeConfig({ manifest: 'manifest/package.xml' });
+      await runPostRetrieve('Succeeded', ['--manifest', join(repo, 'tmp', 'generated.xml')]);
+      expect(decomposeSpy.mock.calls[0][0]).toMatchObject({ manifest: join(repo, 'tmp', 'generated.xml') });
+    });
+
+    it("keeps the config's manifest when the command has none", async () => {
+      await writeConfig({ manifest: 'manifest/package.xml' });
+      await runPostRetrieve('Succeeded', ['-m', 'Flow:MyFlow']);
+      expect(decomposeSpy.mock.calls[0][0]).toMatchObject({ manifest: 'manifest/package.xml' });
+    });
+
+    it("stays a no-op for a config with no scope, even with the command's manifest", async () => {
+      await writeConfig({});
+      await runPostRetrieve('Succeeded', ['-x', 'manifest/package.xml']);
+      expect(decomposeSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('commandManifest', () => {
+    const cwd = resolve('/project');
+
+    it('reads -x and --manifest, with a space or =', () => {
+      expect(commandManifest(['-x', 'a.xml'], cwd)).toBe(resolve(cwd, 'a.xml'));
+      expect(commandManifest(['--manifest', 'a.xml'], cwd)).toBe(resolve(cwd, 'a.xml'));
+      expect(commandManifest(['-x=a.xml'], cwd)).toBe(resolve(cwd, 'a.xml'));
+      expect(commandManifest(['--manifest=a.xml'], cwd)).toBe(resolve(cwd, 'a.xml'));
+    });
+
+    it('keeps the last one, like oclif', () => {
+      expect(commandManifest(['-x', 'a.xml', '--manifest', 'b.xml'], cwd)).toBe(resolve(cwd, 'b.xml'));
+    });
+
+    it('keeps an absolute path', () => {
+      const absolute = resolve('/elsewhere/package.xml');
+      expect(commandManifest(['-x', absolute], cwd)).toBe(absolute);
+    });
+
+    it('ignores flags after --, a flag without a value, and an empty value', () => {
+      expect(commandManifest(['--', '-x', 'a.xml'], cwd)).toBeUndefined();
+      expect(commandManifest(['-x'], cwd)).toBeUndefined();
+      expect(commandManifest(['--manifest='], cwd)).toBeUndefined();
+      expect(commandManifest(['-m', 'Flow'], cwd)).toBeUndefined();
+      expect(commandManifest(undefined, cwd)).toBeUndefined();
     });
   });
 

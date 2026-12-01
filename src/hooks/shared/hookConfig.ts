@@ -26,6 +26,27 @@ export function isJsonOutput(argv: readonly string[] = [], env: NodeJS.ProcessEn
 }
 
 /**
+ * The manifest the running command was given with `-x`/`--manifest` (`-x path`, `--manifest path`,
+ * `-x=path` or `--manifest=path`, before any `--`), as an absolute path resolved against the command's
+ * working directory. The last one wins, like oclif's own parsing of a single-value flag.
+ */
+export function commandManifest(argv: readonly string[] = [], cwd: string = process.cwd()): string | undefined {
+  let manifest: string | undefined;
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--') break;
+    if ((arg === '-x' || arg === '--manifest') && i + 1 < argv.length) {
+      manifest = argv[++i];
+    } else if (arg.startsWith('--manifest=')) {
+      manifest = arg.slice('--manifest='.length);
+    } else if (arg.startsWith('-x=')) {
+      manifest = arg.slice('-x='.length);
+    }
+  }
+  return manifest && manifest.trim() !== '' ? resolve(cwd, manifest.trim()) : undefined;
+}
+
+/**
  * The log function for a hook. oclif's hook `log` always writes to stdout, which would corrupt the JSON
  * that `sf project retrieve start --json` and the other commands print there for their callers (the
  * sfdx-hardis VS Code extension and its execSfdxJson parse it). Under JSON output, log to stderr instead.
