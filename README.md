@@ -92,6 +92,8 @@ sf decomposer decompose -m "flow" -m "permissionset" --postpurge --update-forcei
 
 Hooks auto-decompose after `sf project retrieve start` and auto-recompose before `sf project deploy start` / `validate` — eliminating manual steps entirely.
 
+When the command runs with `--json` (or `SF_CONTENT_TYPE=JSON`), the hooks print their messages to stderr, so the JSON on stdout stays parseable for scripts and tools such as sfdx-hardis.
+
 Add `.sfdecomposer.config.json` to your project root. Copy and customize one of the sample configs:
 
 - [Basic sample](https://raw.githubusercontent.com/mcarvin8/sf-decomposer/main/examples/.sfdecomposer.config.json) — one format and strategy for all types

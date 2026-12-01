@@ -4,7 +4,7 @@ import type { Hook } from '@oclif/core';
 import type { SfdxHardisDeploymentStartEvent, SfdxHardisEventHookOptions } from 'sfdx-hardis/plugin-api';
 
 import { recomposeMetadataTypes } from '../core/recomposeMetadataTypes.js';
-import { buildRecomposeOptions, HARDIS_RECOMPOSED_ENV, loadHookConfig } from './shared/hookConfig.js';
+import { buildRecomposeOptions, HARDIS_RECOMPOSED_ENV, hookLogger, loadHookConfig } from './shared/hookConfig.js';
 
 type HookFunction = (
   this: Hook.Context,
@@ -27,12 +27,11 @@ export const sfdxHardisStart: HookFunction = async function (options) {
     return;
   }
 
-  const recomposeOptions = buildRecomposeOptions(configFile, (msg: string) => {
-    this.log(msg);
-  });
+  const log = hookLogger(this, process.argv);
+  const recomposeOptions = buildRecomposeOptions(configFile, log);
   if (!recomposeOptions) return;
 
-  this.log(
+  log(
     `Recomposing metadata before the sfdx-hardis ${options.data.checkOnly ? 'validation' : 'deployment'} (${options.commandId}).`,
   );
   await recomposeMetadataTypes(recomposeOptions);

@@ -3,7 +3,7 @@
 import { Command, Config, Hook } from '@oclif/core';
 
 import { decomposeMetadataTypes } from '../core/decomposeMetadataTypes.js';
-import { buildDecomposeOptions, loadHookConfig } from './shared/hookConfig.js';
+import { buildDecomposeOptions, hookLogger, loadHookConfig } from './shared/hookConfig.js';
 
 // Local stand-in for SDR's ScopedPostRetrieve -- only the field the hook actually reads.
 type RetrieveHookResult = {
@@ -39,9 +39,7 @@ export const scopedPostRetrieve: HookFunction = async function (options) {
     return;
   }
 
-  const decomposeOptions = buildDecomposeOptions(configFile, (msg: string) => {
-    this.log(msg);
-  });
+  const decomposeOptions = buildDecomposeOptions(configFile, hookLogger(this, options.argv));
   if (!decomposeOptions) return;
 
   await decomposeMetadataTypes(decomposeOptions);

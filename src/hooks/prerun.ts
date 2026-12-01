@@ -3,7 +3,7 @@
 import { Hook } from '@oclif/core';
 
 import { recomposeMetadataTypes } from '../core/recomposeMetadataTypes.js';
-import { buildRecomposeOptions, HARDIS_RECOMPOSED_ENV, loadHookConfig } from './shared/hookConfig.js';
+import { buildRecomposeOptions, HARDIS_RECOMPOSED_ENV, hookLogger, loadHookConfig } from './shared/hookConfig.js';
 
 export const prerun: Hook<'prerun'> = async function (options) {
   if (!['project:deploy:validate', 'project:deploy:start'].includes(options.Command.id)) {
@@ -26,9 +26,7 @@ export const prerun: Hook<'prerun'> = async function (options) {
     return;
   }
 
-  const recomposeOptions = buildRecomposeOptions(configFile, (msg: string) => {
-    this.log(msg);
-  });
+  const recomposeOptions = buildRecomposeOptions(configFile, hookLogger(this, options.argv));
   if (!recomposeOptions) return;
 
   await recomposeMetadataTypes(recomposeOptions);
