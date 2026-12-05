@@ -5,6 +5,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [8.0.1](https://github.com/mcarvin8/sf-decomposer/compare/v8.0.0...v8.0.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **action:** point GitHub Action at v8 ([#730](https://github.com/mcarvin8/sf-decomposer/issues/730)) ([587c896](https://github.com/mcarvin8/sf-decomposer/commit/587c896bde36347554a8fbace47a88c1c713c6a1))
+
 ## [8.0.0](https://github.com/mcarvin8/sf-decomposer/compare/v7.19.0...v8.0.0) (2026-12-05)
 
 
