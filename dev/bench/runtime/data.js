@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796487363963,
+  "lastUpdate": 1796515012198,
   "repoUrl": "https://github.com/mcarvin8/sf-decomposer",
   "entries": {
     "Decompose Runtime (large)": [
@@ -7265,6 +7265,174 @@ window.BENCHMARK_DATA = {
             "name": "large.yaml.recompose.wrapper",
             "value": 99.53,
             "range": "54.68-103.02ms",
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "41898282+github-actions[bot]@users.noreply.github.com",
+            "name": "github-actions[bot]",
+            "username": "github-actions[bot]"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "3e070f0668c4e92f7545b9079c0d669603ec2f13",
+          "message": "chore(main): release 8.0.1 (#731)",
+          "timestamp": "2026-12-05T18:40:52-05:00",
+          "tree_id": "a2f181a80667c687e74e59894e7746546dc188b2",
+          "url": "https://github.com/mcarvin8/sf-decomposer/commit/3e070f0668c4e92f7545b9079c0d669603ec2f13"
+        },
+        "date": 1796515011423,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "large.xml.decompose",
+            "value": 2414,
+            "range": "2099.4-2950.45ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.xml.decompose.crate",
+            "value": 2406.96,
+            "range": "2092.46-2941.06ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.xml.decompose.wrapper",
+            "value": 7.29,
+            "range": "6.95-9.39ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.xml.recompose",
+            "value": 3191.36,
+            "range": "3134.04-3320.4ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.xml.recompose.crate",
+            "value": 3123.77,
+            "range": "3065.74-3248.86ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.xml.recompose.wrapper",
+            "value": 67.59,
+            "range": "65.6-71.54ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.json.decompose",
+            "value": 1155.07,
+            "range": "1138.46-1186.19ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.json.decompose.crate",
+            "value": 1147.52,
+            "range": "1131.18-1178.71ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.json.decompose.wrapper",
+            "value": 7.48,
+            "range": "7.29-8.29ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.json.recompose",
+            "value": 1461.21,
+            "range": "1440.26-1488.24ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.json.recompose.crate",
+            "value": 1375.64,
+            "range": "1363.51-1460.62ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.json.recompose.wrapper",
+            "value": 73.07,
+            "range": "27.62-101.48ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.json5.decompose",
+            "value": 1151.92,
+            "range": "1127.21-1172ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.json5.decompose.crate",
+            "value": 1144.23,
+            "range": "1119.6-1163.63ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.json5.decompose.wrapper",
+            "value": 7.68,
+            "range": "7.59-9.1ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.json5.recompose",
+            "value": 1479.55,
+            "range": "1455.16-1573.71ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.json5.recompose.crate",
+            "value": 1431.87,
+            "range": "1409.45-1489.81ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.json5.recompose.wrapper",
+            "value": 50.01,
+            "range": "23.29-83.9ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.yaml.decompose",
+            "value": 1284.8,
+            "range": "1184.4-1287.97ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.yaml.decompose.crate",
+            "value": 1277.18,
+            "range": "1177.58-1279.02ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.yaml.decompose.wrapper",
+            "value": 7.62,
+            "range": "6.82-8.95ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.yaml.recompose",
+            "value": 2153.33,
+            "range": "2126.04-2204.65ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.yaml.recompose.crate",
+            "value": 2076.99,
+            "range": "2048.28-2126.98ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.yaml.recompose.wrapper",
+            "value": 77.21,
+            "range": "75.85-77.76ms",
             "unit": "ms"
           }
         ]
