@@ -55,7 +55,7 @@ Complete these steps once per project. After setup, see [Daily Workflow](#daily-
 ### 1. Requirements
 
 - [Salesforce CLI](https://developer.salesforce.com/tools/sfdxcli) (`sf`) installed
-- Node.js 22.19 or later
+- Node.js 22.22 or later
 - A Salesforce DX project with `sfdx-project.json` and package directories
 
 **Supported Platforms**
