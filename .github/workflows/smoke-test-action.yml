@@ -237,7 +237,7 @@ jobs:
   published-image-round-trip:
     # Only runs on-demand (post-release), since the ghcr.io image action.yml now points at
     # doesn't exist until the first release publishes it. Validates what consumers actually pull.
-    name: decompose -> verify round trip (published @v7)
+    name: decompose -> verify round trip (published @v8)
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
@@ -274,7 +274,7 @@ jobs:
 
       - name: Decompose
         id: decompose
-        uses: mcarvin8/sf-decomposer@v7
+        uses: mcarvin8/sf-decomposer@v8
         with:
           mode: decompose
           metadata-type: permissionset
@@ -290,7 +290,7 @@ jobs:
 
       - name: Verify
         id: verify
-        uses: mcarvin8/sf-decomposer@v7
+        uses: mcarvin8/sf-decomposer@v8
         with:
           mode: verify
           metadata-type: permissionset
