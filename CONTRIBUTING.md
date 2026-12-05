@@ -6,7 +6,7 @@ Contributions are welcome. This guide covers how to set up your environment, run
 
 ## Requirements
 
-- **Node.js** ≥ 22.19
+- **Node.js** ≥ 22.22
 - **[pnpm](https://pnpm.io/installation)**, at the version pinned in `packageManager` in `package.json` (e.g. `npm install --global pnpm@<version>`)
 
 ---

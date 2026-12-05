@@ -43,7 +43,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         # Lowest supported (package.json engines) and current LTS
-        node-version: ['22.19.0', 'lts/*']
+        node-version: ['22.22.0', 'lts/*']
     defaults:
       run:
         shell: bash

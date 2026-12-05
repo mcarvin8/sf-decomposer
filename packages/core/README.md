@@ -6,7 +6,7 @@ Use this package when you don't have, or don't want, the Salesforce CLI and an u
 
 All three are built from the same source and released with the same version number. Commands, flags, `.sfdecomposer.config.json`, and output are identical.
 
-Requires Node.js 22.19 or later. Its only dependency is [config-disassembler](https://www.npmjs.com/package/config-disassembler), which ships prebuilt native binaries for macOS, Linux, and Windows.
+Requires Node.js 22.22 or later. Its only dependency is [config-disassembler](https://www.npmjs.com/package/config-disassembler), which ships prebuilt native binaries for macOS, Linux, and Windows.
 
 ## Command line
 

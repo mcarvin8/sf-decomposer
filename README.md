@@ -55,7 +55,7 @@ Complete these steps once per project. After setup, see [Daily Workflow](#daily-
 ### 1. Requirements
 
 - [Salesforce CLI](https://developer.salesforce.com/tools/sfdxcli) (`sf`) installed
-- Node.js 22.19 or later
+- Node.js 22.22 or later
 - A Salesforce DX project with `sfdx-project.json` and package directories
 
 **Supported Platforms**
@@ -416,7 +416,7 @@ The retrieve/deploy [hooks](#4-configure-hooks-recommended) need the Salesforce 
 
 ## AI Coding Agent Skills
 
-Two [Agent Skills](https://agentskills.io) let Claude Code, GitHub Copilot, and other coding agents work with large metadata files through sf-decomposer. Both run [`sf-decomposer-core`](#standalone-command-without-the-salesforce-cli) with `npx`, so they need Node.js 22.19+ and no Salesforce CLI.
+Two [Agent Skills](https://agentskills.io) let Claude Code, GitHub Copilot, and other coding agents work with large metadata files through sf-decomposer. Both run [`sf-decomposer-core`](#standalone-command-without-the-salesforce-cli) with `npx`, so they need Node.js 22.22+ and no Salesforce CLI.
 
 | Skill                         | What it does                                                                                                                                                                                                                                                                                    |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
