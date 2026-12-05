@@ -39,7 +39,7 @@ gh skill install mcarvin8/sf-decomposer --agent github-copilot
 
 ## Requirements
 
-- Node.js 22.19 or newer
+- Node.js 22.22 or newer
 - A Salesforce DX project (a folder with `sfdx-project.json`)
 
 ## Try it

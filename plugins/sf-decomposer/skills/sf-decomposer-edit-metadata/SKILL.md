@@ -1,6 +1,6 @@
 ---
 name: sf-decomposer-edit-metadata
-description: Use when the user asks to read, compare, audit, or change large Salesforce metadata XML files in a Salesforce DX project, such as permission sets, profiles, custom labels, workflows, flows, sharing rules, or bots. Examples include "give the Sales Ops permission set read access to Account.Industry", "which permission sets can edit Opportunity.Amount", "remove every reference to the oldns package from our profiles", "compare these two permission sets", or "rename this custom label". Splits each file into small per-element files with sf-decomposer, works on those, then rebuilds the original file so only the intended change remains. Needs Node.js 22.19+, no Salesforce CLI.
+description: Use when the user asks to read, compare, audit, or change large Salesforce metadata XML files in a Salesforce DX project, such as permission sets, profiles, custom labels, workflows, flows, sharing rules, or bots. Examples include "give the Sales Ops permission set read access to Account.Industry", "which permission sets can edit Opportunity.Amount", "remove every reference to the oldns package from our profiles", "compare these two permission sets", or "rename this custom label". Splits each file into small per-element files with sf-decomposer, works on those, then rebuilds the original file so only the intended change remains. Needs Node.js 22.22+, no Salesforce CLI.
 license: MIT
 ---
 
@@ -12,7 +12,7 @@ whole wastes context. sf-decomposer splits each file into one small file per
 element (for example one file per field permission), so you can find, read, add,
 change, or delete exactly the element you need, then rebuild the original file.
 
-All commands below run `npx -y sf-decomposer-core@7`, which needs Node.js 22.19
+All commands below run `npx -y sf-decomposer-core@7`, which needs Node.js 22.22
 or newer and nothing else. Never install the Salesforce CLI or the `sf` plugin
 for this.
 
@@ -21,7 +21,7 @@ for this.
 1. Find `sfdx-project.json` in the working directory or a parent. If there is
    none, stop: sf-decomposer only works in a Salesforce DX project. Run every
    command below from the folder that holds it.
-2. Confirm `node --version` is 22.19 or newer.
+2. Confirm `node --version` is 22.22 or newer.
 3. Find the metadata type suffix from the file name, `<Name>.<suffix>-meta.xml`
    (for example `permissionset`, `profile`, `labels`, `workflow`, `flow`).
    Custom objects (`object`) and types stored as bundles or with content files

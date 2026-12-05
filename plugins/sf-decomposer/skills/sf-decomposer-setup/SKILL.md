@@ -1,6 +1,6 @@
 ---
 name: sf-decomposer-setup
-description: Use when the user wants to start using sf-decomposer in a Salesforce DX project, or to change how a project decomposes metadata, such as "set up sf-decomposer", "decompose our permission sets and profiles in git", "make our metadata diffs smaller", "switch to grouped-by-tag", or "add a pre-commit hook to recompose". Walks through choosing metadata types, strategy and format, checks the round trip, writes .sfdecomposer.config.json, updates .forceignore and .gitattributes, and sets up recompose before commit or deploy. Needs Node.js 22.19+; the Salesforce CLI is optional.
+description: Use when the user wants to start using sf-decomposer in a Salesforce DX project, or to change how a project decomposes metadata, such as "set up sf-decomposer", "decompose our permission sets and profiles in git", "make our metadata diffs smaller", "switch to grouped-by-tag", or "add a pre-commit hook to recompose". Walks through choosing metadata types, strategy and format, checks the round trip, writes .sfdecomposer.config.json, updates .forceignore and .gitattributes, and sets up recompose before commit or deploy. Needs Node.js 22.22+; the Salesforce CLI is optional.
 license: MIT
 ---
 
@@ -17,7 +17,7 @@ CLI. If the team uses the Salesforce CLI, `sf decomposer <command>` from the
 ## Step 1: Check the project
 
 1. Find `sfdx-project.json`. Run every command from the folder that holds it.
-2. Confirm `node --version` is 22.19 or newer.
+2. Confirm `node --version` is 22.22 or newer.
 3. If `.sfdecomposer.config.json` already exists, read it and treat this as a
    change to an existing setup, not a fresh start.
 4. Check `sfdx-project.json` for `sourceBehaviorOptions` (Salesforce's built-in
