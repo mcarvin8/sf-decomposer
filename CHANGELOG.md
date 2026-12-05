@@ -5,6 +5,17 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [8.0.0](https://github.com/mcarvin8/sf-decomposer/compare/v7.19.0...v8.0.0) (2026-12-05)
+
+
+### ⚠ BREAKING CHANGES
+
+* **npm:** Raises node floor on all npm packages to 22.22
+
+### Bug Fixes
+
+* **npm:** bump the npm group across 1 directory with 10 updates ([#728](https://github.com/mcarvin8/sf-decomposer/issues/728)) ([7831da6](https://github.com/mcarvin8/sf-decomposer/commit/7831da6d345721d6ea6429fea37340c63076b55b))
+
 ## [7.19.0](https://github.com/mcarvin8/sf-decomposer/compare/v7.18.0...v7.19.0) (2026-12-01)
 
 
