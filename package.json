@@ -33,7 +33,7 @@
     "wireit": "0.15.0"
   },
   "engines": {
-    "node": ">=22.19.0"
+    "node": ">=22.22"
   },
   "packageManager": "pnpm@12.21.0",
   "files": [
