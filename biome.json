@@ -10,7 +10,8 @@
       "!LICENSE.md",
       "!THIRD_PARTY_NOTICES.md",
       "!messages/**",
-      "!plugins/**/SKILL.md"
+      "!plugins/**/SKILL.md",
+      "!.claude/**"
     ]
   },
   "markdown": {
