@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796662108683,
+  "lastUpdate": 1796662130012,
   "repoUrl": "https://github.com/mcarvin8/sf-decomposer",
   "entries": {
     "Decompose Memory (large)": [
@@ -9759,6 +9759,76 @@ window.BENCHMARK_DATA = {
             "name": "manyfiles.yaml.recompose",
             "value": 15.38,
             "range": "15.21-15.61MB",
+            "unit": "MB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Matt Carvin",
+            "username": "mcarvin8",
+            "email": "90224411+mcarvin8@users.noreply.github.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "09bed7e4c8965050244179d7168c4b9dac766fcd",
+          "message": "docs: add internal commit, pull-request, and verify skills (#734)",
+          "timestamp": "2026-12-06T18:28:52Z",
+          "url": "https://github.com/mcarvin8/sf-decomposer/commit/09bed7e4c8965050244179d7168c4b9dac766fcd"
+        },
+        "date": 1796662129960,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "manyfiles.xml.decompose",
+            "value": 23.02,
+            "range": "22.29-24.22MB",
+            "unit": "MB"
+          },
+          {
+            "name": "manyfiles.xml.recompose",
+            "value": 16.97,
+            "range": "16.34-17.73MB",
+            "unit": "MB"
+          },
+          {
+            "name": "manyfiles.json.decompose",
+            "value": 23.3,
+            "range": "22.11-24.56MB",
+            "unit": "MB"
+          },
+          {
+            "name": "manyfiles.json.recompose",
+            "value": 17.62,
+            "range": "16.98-17.89MB",
+            "unit": "MB"
+          },
+          {
+            "name": "manyfiles.json5.decompose",
+            "value": 23.07,
+            "range": "21.96-23.86MB",
+            "unit": "MB"
+          },
+          {
+            "name": "manyfiles.json5.recompose",
+            "value": 17.18,
+            "range": "16.93-18.22MB",
+            "unit": "MB"
+          },
+          {
+            "name": "manyfiles.yaml.decompose",
+            "value": 21.77,
+            "range": "21.19-22.46MB",
+            "unit": "MB"
+          },
+          {
+            "name": "manyfiles.yaml.recompose",
+            "value": 15.8,
+            "range": "15.41-16.21MB",
             "unit": "MB"
           }
         ]
