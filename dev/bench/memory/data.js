@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796662152062,
+  "lastUpdate": 1796681648066,
   "repoUrl": "https://github.com/mcarvin8/sf-decomposer",
   "entries": {
     "Decompose Memory (large)": [
@@ -7821,6 +7821,78 @@ window.BENCHMARK_DATA = {
             "name": "large.yaml.recompose",
             "value": 124.66,
             "range": "124.38-128.47MB",
+            "unit": "MB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "41898282+github-actions[bot]@users.noreply.github.com",
+            "name": "github-actions[bot]",
+            "username": "github-actions[bot]"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "0e6cb0c7d3408f4a253445397a8ef5c1b8f7dfb2",
+          "message": "chore(main): release 8.1.0 (#736)",
+          "timestamp": "2026-12-07T16:52:46-05:00",
+          "tree_id": "d84d14c46d503cc6e5f7891983d92ba8d6e11c3e",
+          "url": "https://github.com/mcarvin8/sf-decomposer/commit/0e6cb0c7d3408f4a253445397a8ef5c1b8f7dfb2"
+        },
+        "date": 1796681648009,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "large.xml.decompose",
+            "value": 173.89,
+            "range": "163.2-177.34MB",
+            "unit": "MB"
+          },
+          {
+            "name": "large.xml.recompose",
+            "value": 139.91,
+            "range": "136.45-150.76MB",
+            "unit": "MB"
+          },
+          {
+            "name": "large.json.decompose",
+            "value": 158.92,
+            "range": "157.68-164.06MB",
+            "unit": "MB"
+          },
+          {
+            "name": "large.json.recompose",
+            "value": 125.5,
+            "range": "123.54-140.34MB",
+            "unit": "MB"
+          },
+          {
+            "name": "large.json5.decompose",
+            "value": 165.55,
+            "range": "158.23-181.19MB",
+            "unit": "MB"
+          },
+          {
+            "name": "large.json5.recompose",
+            "value": 129.4,
+            "range": "124.78-138.1MB",
+            "unit": "MB"
+          },
+          {
+            "name": "large.yaml.decompose",
+            "value": 156.41,
+            "range": "149.98-169.52MB",
+            "unit": "MB"
+          },
+          {
+            "name": "large.yaml.recompose",
+            "value": 131.27,
+            "range": "125.29-138.38MB",
             "unit": "MB"
           }
         ]
