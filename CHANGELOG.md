@@ -5,6 +5,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [8.1.0](https://github.com/mcarvin8/sf-decomposer/compare/v8.0.1...v8.1.0) (2026-12-07)
+
+
+### Features
+
+* **metadata:** add AppContainer, block enrichment types ([#735](https://github.com/mcarvin8/sf-decomposer/issues/735)) ([9be0e07](https://github.com/mcarvin8/sf-decomposer/commit/9be0e07fdf9a3ddbc04a2834da5ba1bf0d999434))
+
 ## [8.0.1](https://github.com/mcarvin8/sf-decomposer/compare/v8.0.0...v8.0.1) (2026-12-05)
 
 
