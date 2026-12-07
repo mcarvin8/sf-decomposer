@@ -6,6 +6,8 @@
  *   - child types (registered under a parent's `children.types`)        -> "Use parent type"
  *   - `object` suffix / adapters in UNSUPPORTED_ADAPTERS / folder types -> "Unsupported" (matches
  *     the hard rejections in src/metadata/getRegistryValuesBySuffix.ts, so this is exact, not a guess)
+ *   - a suffix missing from the registry's `suffixes` index              -> "Unsupported" (`-m` looks
+ *     suffixes up in that index, so such a suffix is rejected as unknown)
  *   - everything else                                                   -> "Leaf-only" draft guess,
  *     flagged NEEDS REVIEW, because whether a type has nested repeatable XML elements can only be
  *     confirmed by testing real metadata (see scripts/audit/), not by reading the registry.
@@ -27,7 +29,13 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 // Keep in sync with UNSUPPORTED_ADAPTERS in src/helpers/constants.ts (not imported directly —
 // scripts/tsconfig.json's rootDir keeps this directory self-contained, same as the other scripts here).
-const UNSUPPORTED_ADAPTERS: string[] = ['matchingContentFile', 'digitalExperience', 'mixedContent', 'bundle'];
+const UNSUPPORTED_ADAPTERS: string[] = [
+  'matchingContentFile',
+  'digitalExperience',
+  'mixedContent',
+  'bundle',
+  'enrichment',
+];
 
 type RegistryChildType = {
   name: string;
@@ -42,7 +50,7 @@ type RegistryType = {
   children?: { types: Record<string, RegistryChildType> };
 };
 
-type Registry = { types: Record<string, RegistryType> };
+type Registry = { types: Record<string, RegistryType>; suffixes?: Record<string, string> };
 
 type Row = {
   name: string;
@@ -86,7 +94,11 @@ function mapChildToParent(registry: Registry): Map<string, string> {
   return map;
 }
 
-function classify(type: RegistryType, parentName: string | undefined): { status: string; note: string } {
+function classify(
+  type: RegistryType,
+  parentName: string | undefined,
+  suffixIndex: Record<string, string> | undefined,
+): { status: string; note: string } {
   if (parentName) {
     return { status: '➡️', note: `Child type — use parent \`${parentName}\`` };
   }
@@ -99,6 +111,12 @@ function classify(type: RegistryType, parentName: string | undefined): { status:
   const adapter = type.strategies?.adapter;
   if (adapter && UNSUPPORTED_ADAPTERS.includes(adapter)) {
     return { status: '❌', note: `Unsupported — \`${adapter}\` adapter strategy is explicitly blocked` };
+  }
+  if (type.suffix && suffixIndex && !(type.suffix in suffixIndex)) {
+    return {
+      status: '❌',
+      note: `Unsupported — SDR does not index suffix \`${type.suffix}\`, so \`-m ${type.suffix}\` is rejected as unknown`,
+    };
   }
   return {
     status: '⚠️',
@@ -122,7 +140,7 @@ function collectNewRows(
 
   for (const type of Object.values(newRegistry.types)) {
     if (oldTopNames.has(type.name)) continue;
-    const { status, note } = classify(type, undefined);
+    const { status, note } = classify(type, undefined, newRegistry.suffixes);
     rows.push({ name: type.name, suffix: type.suffix ?? '—', status, note });
     addedTop.push(type.name);
   }
@@ -135,7 +153,7 @@ function collectNewRows(
     const childType = parentType?.children?.types
       ? Object.values(parentType.children.types).find((c) => c.name === childName)
       : undefined;
-    const { status, note } = classify(childType ?? { name: childName }, parentName);
+    const { status, note } = classify(childType ?? { name: childName }, parentName, newRegistry.suffixes);
     rows.push({ name: childName, suffix: childType?.suffix ?? '—', status, note });
     addedChildren.push({ name: childName, parent: parentName });
   }
@@ -283,7 +301,9 @@ function main(): void {
     console.log(`\nSkipped ${skipped.length} type(s) already documented: ${skipped.join(', ')}`);
   }
   console.log('\nAll ⚠️/❌ classifications for brand-new top-level types are best-effort; ❌ rows that cite an');
-  console.log('unsupported adapter or the `object` suffix are exact (mirrors getRegistryValuesBySuffix.ts).');
+  console.log(
+    'unsupported adapter, the `object` suffix or an unindexed suffix are exact (mirrors getRegistryValuesBySuffix.ts).',
+  );
   console.log('⚠️ leaf-only rows are draft guesses and NEED REVIEW before being trusted.');
 }
 
