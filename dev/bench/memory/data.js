@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796662130012,
+  "lastUpdate": 1796662152062,
   "repoUrl": "https://github.com/mcarvin8/sf-decomposer",
   "entries": {
     "Decompose Memory (large)": [
@@ -11191,6 +11191,76 @@ window.BENCHMARK_DATA = {
             "name": "manyfiles-overrides.yaml.recompose",
             "value": 16.44,
             "range": "15.62-16.78MB",
+            "unit": "MB"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Matt Carvin",
+            "username": "mcarvin8",
+            "email": "90224411+mcarvin8@users.noreply.github.com"
+          },
+          "committer": {
+            "name": "GitHub",
+            "username": "web-flow",
+            "email": "noreply@github.com"
+          },
+          "id": "09bed7e4c8965050244179d7168c4b9dac766fcd",
+          "message": "docs: add internal commit, pull-request, and verify skills (#734)",
+          "timestamp": "2026-12-06T18:28:52Z",
+          "url": "https://github.com/mcarvin8/sf-decomposer/commit/09bed7e4c8965050244179d7168c4b9dac766fcd"
+        },
+        "date": 1796662151986,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "manyfiles-overrides.xml.decompose",
+            "value": 20.91,
+            "range": "20.38-23.5MB",
+            "unit": "MB"
+          },
+          {
+            "name": "manyfiles-overrides.xml.recompose",
+            "value": 16.61,
+            "range": "15.91-16.87MB",
+            "unit": "MB"
+          },
+          {
+            "name": "manyfiles-overrides.json.decompose",
+            "value": 21.7,
+            "range": "21.02-22.93MB",
+            "unit": "MB"
+          },
+          {
+            "name": "manyfiles-overrides.json.recompose",
+            "value": 17.26,
+            "range": "17.1-17.96MB",
+            "unit": "MB"
+          },
+          {
+            "name": "manyfiles-overrides.json5.decompose",
+            "value": 22.5,
+            "range": "21.28-22.55MB",
+            "unit": "MB"
+          },
+          {
+            "name": "manyfiles-overrides.json5.recompose",
+            "value": 17.35,
+            "range": "16.46-17.99MB",
+            "unit": "MB"
+          },
+          {
+            "name": "manyfiles-overrides.yaml.decompose",
+            "value": 21.14,
+            "range": "20.93-21.8MB",
+            "unit": "MB"
+          },
+          {
+            "name": "manyfiles-overrides.yaml.recompose",
+            "value": 15.92,
+            "range": "15.54-16.38MB",
             "unit": "MB"
           }
         ]
