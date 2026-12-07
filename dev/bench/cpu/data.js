@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796662148487,
+  "lastUpdate": 1796681646746,
   "repoUrl": "https://github.com/mcarvin8/sf-decomposer",
   "entries": {
     "Decompose CPU (large)": [
@@ -2005,6 +2005,78 @@ window.BENCHMARK_DATA = {
             "name": "large.yaml.recompose",
             "value": 5713.52,
             "range": "5651.99-5864.89ms",
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "41898282+github-actions[bot]@users.noreply.github.com",
+            "name": "github-actions[bot]",
+            "username": "github-actions[bot]"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "0e6cb0c7d3408f4a253445397a8ef5c1b8f7dfb2",
+          "message": "chore(main): release 8.1.0 (#736)",
+          "timestamp": "2026-12-07T16:52:46-05:00",
+          "tree_id": "d84d14c46d503cc6e5f7891983d92ba8d6e11c3e",
+          "url": "https://github.com/mcarvin8/sf-decomposer/commit/0e6cb0c7d3408f4a253445397a8ef5c1b8f7dfb2"
+        },
+        "date": 1796681646696,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "large.xml.decompose",
+            "value": 5548.88,
+            "range": "5456.76-5639.41ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.xml.recompose",
+            "value": 8203.65,
+            "range": "8133.55-8263.77ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.json.decompose",
+            "value": 3886.04,
+            "range": "3768.18-4005.63ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.json.recompose",
+            "value": 5539.61,
+            "range": "5469.28-5811.01ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.json5.decompose",
+            "value": 4021.79,
+            "range": "3858.65-4043.55ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.json5.recompose",
+            "value": 5874.23,
+            "range": "5870.1-6012.52ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.yaml.decompose",
+            "value": 4320.86,
+            "range": "4237.47-4423.84ms",
+            "unit": "ms"
+          },
+          {
+            "name": "large.yaml.recompose",
+            "value": 9946.07,
+            "range": "9920.9-9984.66ms",
             "unit": "ms"
           }
         ]
