@@ -5,6 +5,7 @@ import { Hook } from '@oclif/core';
 import { recomposeMetadataTypes } from '../core/recomposeMetadataTypes.js';
 import {
   buildRecomposeOptions,
+  commandManifest,
   HARDIS_RECOMPOSED_ENV,
   HARDIS_RETRIEVE_COMMAND,
   HARDIS_RETRIEVE_MARKER_ENV,
@@ -45,6 +46,11 @@ export const prerun: Hook<'prerun'> = async function (options) {
 
   const recomposeOptions = buildRecomposeOptions(configFile, hookLogger(this, options.argv));
   if (!recomposeOptions) return;
+
+  // A deploy run with its own manifest only recomposes what that manifest deploys, in place of the
+  // config's manifest, still narrowed by metadataSuffixes, like the post-retrieve hook. Checked after
+  // the config's own scope, so a config that names neither types nor a manifest stays a no-op.
+  recomposeOptions.manifest = commandManifest(options.argv) ?? recomposeOptions.manifest;
 
   await recomposeMetadataTypes(recomposeOptions);
 };

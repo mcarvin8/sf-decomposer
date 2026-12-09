@@ -143,6 +143,27 @@ describe('hooks', () => {
       expect(recomposeSpy).not.toHaveBeenCalled();
     });
 
+    it("scopes to the deploy command's manifest, resolved against its working directory", async () => {
+      await writeConfig({ metadataSuffixes: 'flow,permissionset', manifest: 'manifest/package.xml' });
+      await runPrerun('project:deploy:validate', ['-x', 'manifest/delta.xml', '-l', 'RunLocalTests']);
+      expect(recomposeSpy.mock.calls[0][0]).toMatchObject({
+        metadataTypes: ['flow', 'permissionset'],
+        manifest: resolve(repo, 'manifest/delta.xml'),
+      });
+    });
+
+    it("keeps the config's manifest when the deploy command has none", async () => {
+      await writeConfig({ manifest: 'manifest/package.xml' });
+      await runPrerun('project:deploy:start', ['--source-dir', 'force-app']);
+      expect(recomposeSpy.mock.calls[0][0]).toMatchObject({ manifest: 'manifest/package.xml' });
+    });
+
+    it("stays a no-op for a config with no scope, even with the deploy command's manifest", async () => {
+      await writeConfig({});
+      await runPrerun('project:deploy:start', ['--manifest', 'manifest/package.xml']);
+      expect(recomposeSpy).not.toHaveBeenCalled();
+    });
+
     it('skips when sfdx-hardis already recomposed this repo', async () => {
       await writeConfig({ metadataSuffixes: 'flow', sfdxHardis: true });
       process.env[HARDIS_RECOMPOSED_ENV] = repo;
