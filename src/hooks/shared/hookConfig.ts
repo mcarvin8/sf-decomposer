@@ -90,6 +90,54 @@ export function commandManifest(argv: readonly string[] = [], cwd: string = proc
   return manifest && manifest.trim() !== '' ? resolve(cwd, manifest.trim()) : undefined;
 }
 
+/** The fields the post-retrieve hook reads from one of SDR's retrieve FileResponses. */
+export type RetrievedFileResponse = { fullName?: string; type?: string; state?: string };
+
+/**
+ * The components a retrieve wrote, by metadata type name, from SDR's file responses: the ones it
+ * created or changed. Failed components (and nameless failures) wrote nothing.
+ */
+export function retrievedComponents(fileResponses: readonly RetrievedFileResponse[]): Map<string, Set<string>> {
+  const byType = new Map<string, Set<string>>();
+  for (const { fullName, type, state } of fileResponses) {
+    if (!fullName || !type || state === 'Failed' || state === 'Deleted') continue;
+    const members = byType.get(type) ?? new Set<string>();
+    members.add(fullName);
+    byType.set(type, members);
+  }
+  return byType;
+}
+
+function escapeXml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/** A package.xml listing `components`, for decompose's manifest scoping. */
+export function manifestXml(components: ReadonlyMap<string, ReadonlySet<string>>): string {
+  const types = [...components.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([type, members]) => {
+      const lines = [...members].sort().map((member) => `    <members>${escapeXml(member)}</members>`);
+      return `  <types>\n${lines.join('\n')}\n    <name>${escapeXml(type)}</name>\n  </types>`;
+    });
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<Package xmlns="http://soap.sforce.com/2006/04/metadata">',
+    ...types,
+    '</Package>',
+    '',
+  ].join('\n');
+}
+
+/** Writes `components` as a package.xml in a temp file. Returns its path and how to remove it. */
+export async function writeTempManifest(
+  components: ReadonlyMap<string, ReadonlySet<string>>,
+): Promise<{ path: string; remove: () => Promise<void> }> {
+  const path = join(tmpdir(), `sf-decomposer-retrieved-${process.pid}-${randomUUID()}.xml`);
+  await writeFile(path, manifestXml(components));
+  return { path, remove: () => rm(path, { force: true }) };
+}
+
 /**
  * The log function for a hook. oclif's hook `log` always writes to stdout, which would corrupt the JSON
  * that `sf project retrieve start --json` and the other commands print there for their callers (the

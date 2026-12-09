@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -25,6 +25,9 @@ import {
   HARDIS_RECOMPOSED_ENV,
   HARDIS_RETRIEVE_MARKER_ENV,
   isJsonOutput,
+  manifestXml,
+  type RetrievedFileResponse,
+  retrievedComponents,
 } from '../../src/hooks/shared/hookConfig.js';
 
 const logs: string[] = [];
@@ -50,9 +53,13 @@ function runHardisStart(checkOnly: boolean, commandId = 'hardis:project:deploy:s
   });
 }
 
-function runPostRetrieve(status?: string, argv: string[] = []): Promise<void> {
-  // biome-ignore lint/suspicious/noExplicitAny: the hook reads only argv and result.retrieveResult.response.status.
-  return scopedPostRetrieve.call(context, { argv, result: { retrieveResult: { response: { status } } } } as any);
+function runPostRetrieve(status?: string, argv: string[] = [], fileResponses?: RetrievedFileResponse[]): Promise<void> {
+  const retrieveResult = {
+    response: { status },
+    ...(fileResponses ? { getFileResponses: () => fileResponses } : {}),
+  };
+  // biome-ignore lint/suspicious/noExplicitAny: the hook reads only argv and the retrieve result.
+  return scopedPostRetrieve.call(context, { argv, result: { retrieveResult } } as any);
 }
 
 function runHardisRetrieveDone(status: 'success' | 'failed', manifest: string | null = null): Promise<void> {
@@ -341,6 +348,111 @@ describe('hooks', () => {
       await writeConfig({});
       await runPostRetrieve('Succeeded', ['-x', 'manifest/package.xml']);
       expect(decomposeSpy).not.toHaveBeenCalled();
+    });
+
+    it('decomposes only what the retrieve wrote, from its file responses', async () => {
+      await writeConfig({ metadataSuffixes: 'labels,permissionset', manifest: 'manifest/package.xml' });
+      let manifestPath = '';
+      let manifestBody = '';
+      decomposeSpy.mockImplementationOnce(async (options: unknown) => {
+        manifestPath = (options as { manifest: string }).manifest;
+        manifestBody = readFileSync(manifestPath, 'utf-8');
+      });
+      await runPostRetrieve(
+        'Succeeded',
+        ['-m', 'PermissionSet:HR_Admin', '-x', 'manifest/ignored.xml'],
+        [
+          { fullName: 'HR_Admin', type: 'PermissionSet', state: 'Changed' },
+          { fullName: 'HR_Admin', type: 'PermissionSet', state: 'Changed' },
+          { fullName: 'CustomLabels', type: 'CustomLabels', state: 'Created' },
+          { fullName: 'Broken', type: 'PermissionSet', state: 'Failed' },
+        ],
+      );
+      expect(decomposeSpy).toHaveBeenCalledOnce();
+      expect(decomposeSpy.mock.calls[0][0]).toMatchObject({ metadataTypes: ['labels', 'permissionset'] });
+      expect(manifestBody).toContain('<members>HR_Admin</members>\n    <name>PermissionSet</name>');
+      expect(manifestBody).toContain('<members>CustomLabels</members>\n    <name>CustomLabels</name>');
+      expect(manifestBody).not.toContain('Broken');
+      expect(existsSync(manifestPath)).toBe(false);
+    });
+
+    it('removes the temp manifest when the decompose fails', async () => {
+      await writeConfig({ metadataSuffixes: 'permissionset' });
+      let manifestPath = '';
+      decomposeSpy.mockImplementationOnce(async (options: unknown) => {
+        manifestPath = (options as { manifest: string }).manifest;
+        throw new Error('boom');
+      });
+      await expect(
+        runPostRetrieve('Succeeded', [], [{ fullName: 'HR_Admin', type: 'PermissionSet', state: 'Created' }]),
+      ).rejects.toThrow('boom');
+      expect(manifestPath).not.toBe('');
+      expect(existsSync(manifestPath)).toBe(false);
+    });
+
+    it('decomposes nothing when the retrieve wrote nothing', async () => {
+      await writeConfig({ metadataSuffixes: 'permissionset' });
+      await runPostRetrieve('Failed', [], [{ fullName: 'HR_Admin', type: 'PermissionSet', state: 'Failed' }]);
+      expect(decomposeSpy).not.toHaveBeenCalled();
+    });
+
+    it('still tells an sfdx-hardis retrieve it handled the retrieve when it wrote nothing', async () => {
+      await writeConfig({ metadataSuffixes: 'permissionset', sfdxHardis: true });
+      await runPrerun('hardis:source:retrieve');
+      const marker = process.env[HARDIS_RETRIEVE_MARKER_ENV] as string;
+      try {
+        await runPostRetrieve('Succeeded', [], []);
+        expect(existsSync(marker)).toBe(true);
+      } finally {
+        await rm(marker, { force: true });
+        delete process.env[HARDIS_RETRIEVE_MARKER_ENV];
+      }
+    });
+  });
+
+  describe('retrieved components manifest', () => {
+    it('keeps created and changed components, once each', () => {
+      const components = retrievedComponents([
+        { fullName: 'A', type: 'Flow', state: 'Created' },
+        { fullName: 'A', type: 'Flow', state: 'Changed' },
+        { fullName: 'B', type: 'Flow', state: 'Unchanged' },
+        { fullName: 'C', type: 'Flow', state: 'Deleted' },
+        { fullName: 'D', type: 'Flow', state: 'Failed' },
+        { fullName: '', type: '', state: 'Failed' },
+        { fullName: 'E' },
+      ]);
+      expect(components).toEqual(new Map([['Flow', new Set(['A', 'B'])]]));
+    });
+
+    it('writes a sorted, escaped package.xml', () => {
+      const xml = manifestXml(
+        new Map([
+          ['Workflow', new Set(['Case'])],
+          ['CustomLabels', new Set(['CustomLabels'])],
+          ['Flow', new Set(['Z_Flow', 'A&B<Flow>'])],
+        ]),
+      );
+      expect(xml).toBe(
+        [
+          '<?xml version="1.0" encoding="UTF-8"?>',
+          '<Package xmlns="http://soap.sforce.com/2006/04/metadata">',
+          '  <types>',
+          '    <members>CustomLabels</members>',
+          '    <name>CustomLabels</name>',
+          '  </types>',
+          '  <types>',
+          '    <members>A&amp;B&lt;Flow&gt;</members>',
+          '    <members>Z_Flow</members>',
+          '    <name>Flow</name>',
+          '  </types>',
+          '  <types>',
+          '    <members>Case</members>',
+          '    <name>Workflow</name>',
+          '  </types>',
+          '</Package>',
+          '',
+        ].join('\n'),
+      );
     });
   });
 

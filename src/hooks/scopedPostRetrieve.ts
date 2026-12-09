@@ -9,14 +9,18 @@ import {
   hookLogger,
   loadHookConfig,
   markHardisRetrieveDecomposed,
+  type RetrievedFileResponse,
+  retrievedComponents,
+  writeTempManifest,
 } from './shared/hookConfig.js';
 
-// Local stand-in for SDR's ScopedPostRetrieve -- only the field the hook actually reads.
+// Local stand-in for SDR's ScopedPostRetrieve -- only the fields the hook actually reads.
 type RetrieveHookResult = {
   retrieveResult: {
     response: {
       status?: string;
     };
+    getFileResponses?: () => RetrievedFileResponse[];
   };
 };
 
@@ -48,13 +52,27 @@ export const scopedPostRetrieve: HookFunction = async function (options) {
   const decomposeOptions = buildDecomposeOptions(configFile, hookLogger(this, options.argv));
   if (!decomposeOptions) return;
 
-  // A retrieve run with its own manifest (sfdx-hardis generates one for several of its retrieves) only
-  // decomposes what that manifest names, in place of the config's manifest. metadataSuffixes still
-  // narrows it, as it narrows the config's manifest. Checked after the config's own scope, so a config
-  // that names neither types nor a manifest stays a no-op.
-  decomposeOptions.manifest = commandManifest(options.argv) ?? decomposeOptions.manifest;
-
-  await decomposeMetadataTypes(decomposeOptions);
-  // When hardis:source:retrieve started this command, tell its retrieve-done hook the decompose is done.
+  // Decompose only what the retrieve wrote, in place of the config's manifest, still narrowed by
+  // metadataSuffixes: SDR's file responses list it, whatever selected it (-x, -m, --source-dir, source
+  // tracking). Without them, fall back to the retrieve command's own manifest, then the config's scope.
+  // Checked after the config's own scope, so a config that names neither types nor a manifest stays a
+  // no-op.
+  const fileResponses = options.result.retrieveResult.getFileResponses?.();
+  if (!fileResponses) {
+    decomposeOptions.manifest = commandManifest(options.argv) ?? decomposeOptions.manifest;
+    await decomposeMetadataTypes(decomposeOptions);
+  } else {
+    const components = retrievedComponents(fileResponses);
+    if (components.size > 0) {
+      const manifest = await writeTempManifest(components);
+      try {
+        decomposeOptions.manifest = manifest.path;
+        await decomposeMetadataTypes(decomposeOptions);
+      } finally {
+        await manifest.remove();
+      }
+    }
+  }
+  // When hardis:source:retrieve started this command, tell its retrieve-done hook the retrieve is handled.
   await markHardisRetrieveDecomposed();
 };
