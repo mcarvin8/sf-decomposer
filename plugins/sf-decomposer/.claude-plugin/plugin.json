@@ -1,6 +1,6 @@
 {
   "name": "sf-decomposer",
-  "version": "8.1.0",
+  "version": "8.2.0",
   "description": "Edit and audit large Salesforce metadata (permission sets, profiles, labels, flows) by splitting it into small files and rebuilding it, and set up sf-decomposer in a project. No Salesforce CLI needed.",
   "author": {
     "name": "Matt Carvin"

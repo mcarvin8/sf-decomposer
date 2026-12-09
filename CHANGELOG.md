@@ -5,6 +5,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [8.2.0](https://github.com/mcarvin8/sf-decomposer/compare/v8.1.0...v8.2.0) (2026-12-09)
+
+
+### Features
+
+* **hooks:** decompose only the components a retrieve wrote ([#738](https://github.com/mcarvin8/sf-decomposer/issues/738)) ([8f37814](https://github.com/mcarvin8/sf-decomposer/commit/8f37814c8f517cfc2db86a2c6d2216fac01641ab))
+* **hooks:** scope the prerun recompose to the deploy command's manifest ([#737](https://github.com/mcarvin8/sf-decomposer/issues/737)) ([1463975](https://github.com/mcarvin8/sf-decomposer/commit/146397530d4de49938211a41c9de88a334d72898))
+
 ## [8.1.0](https://github.com/mcarvin8/sf-decomposer/compare/v8.0.1...v8.1.0) (2026-12-07)
 
 
