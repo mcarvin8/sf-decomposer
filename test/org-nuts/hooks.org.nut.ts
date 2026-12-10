@@ -56,6 +56,17 @@ describe('hooks against a scratch org', () => {
   };
 
   beforeAll(async () => {
+    session = await TestSession.create({
+      project: { sourceDir: fixture },
+      devhubAuthStrategy: 'AUTO',
+      // One day, so an org a cancelled run leaves behind expires instead of holding a scratch org slot.
+      scratchOrgs: [{ config: 'config/project-scratch-def.json', setDefault: true, duration: 1 }],
+    });
+
+    // Link only now: the session points HOME at its own folder, and on Linux and macOS sf keeps its
+    // plugin list under HOME, so a link made before the session would be invisible inside it. On
+    // Windows sf keeps it under LOCALAPPDATA, which the session leaves alone: the same link is the
+    // user's own, hence the npm check and the unlink afterwards.
     const plugins = sf<Array<{ name: string; type: string }>>('plugins --json').jsonOutput?.result ?? [];
     const installed = plugins.find((plugin) => plugin.name === 'sf-decomposer');
     if (installed && installed.type !== 'link') {
@@ -66,20 +77,15 @@ describe('hooks against a scratch org', () => {
       linkedHere = true;
     }
 
-    session = await TestSession.create({
-      project: { sourceDir: fixture },
-      devhubAuthStrategy: 'AUTO',
-      // One day, so an org a cancelled run leaves behind expires instead of holding a scratch org slot.
-      scratchOrgs: [{ config: 'config/project-scratch-def.json', setDefault: true, duration: 1 }],
-    });
     // Before the config exists, so the hooks stay out of the baseline deploy.
     sf('project deploy start --source-dir force-app --wait 30 --json');
     await writeFile(project('.sfdecomposer.config.json'), JSON.stringify(CONFIG));
   });
 
   afterAll(async () => {
-    await session?.clean();
+    // Before clean(), while sf still sees the plugin list the link went into.
     if (linkedHere) sf('plugins unlink sf-decomposer');
+    await session?.clean();
   });
 
   beforeEach(async () => {
