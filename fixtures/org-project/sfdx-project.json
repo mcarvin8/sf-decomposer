@@ -1,0 +1,5 @@
+{
+  "packageDirectories": [{ "path": "force-app", "default": true }],
+  "name": "sf-decomposer-org-nuts",
+  "sourceApiVersion": "62.0"
+}

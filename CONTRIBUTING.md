@@ -86,6 +86,22 @@ Run the non-unit tests to verify CLI commands:
 pnpm run test:nuts
 ```
 
+### Org NUTs
+
+`test/org-nuts` runs the hooks through the real Salesforce CLI against a
+one-day scratch org: retrieves and deploys fire the post-retrieve and prerun
+hooks. They need a Dev Hub's SFDX auth URL in `TESTKIT_AUTH_URL`:
+
+```bash
+pnpm run build
+TESTKIT_AUTH_URL=$(sf org auth show-sfdx-auth-url --target-org <dev hub> --json | jq -r .result.sfdxAuthUrl)   pnpm run test:nuts:org
+```
+
+The tests link this checkout into `sf` when it isn't linked yet and unlink it
+afterwards. They stop if sf-decomposer is installed from npm instead. In CI,
+`.github/workflows/org-nuts.yml` runs them weekly, by hand, and on pull
+requests labeled `org-nuts`; add the label when a change touches the hooks.
+
 ### Full test pipeline
 
 The default `pnpm test` runs the full pipeline (compile, lint, unit tests). Use it before pushing.

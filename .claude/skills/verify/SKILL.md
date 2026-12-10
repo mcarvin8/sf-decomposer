@@ -20,6 +20,10 @@ Mocha/nyc). Scripts run through wireit, which caches results.
 - `pnpm test`: type-checks tests, runs Vitest with coverage, lints.
 - `pnpm run test:only`: Vitest with coverage only.
 - `pnpm run test:nuts`: NUTs through the CLI (`*.nut.ts`).
+- `pnpm run test:nuts:org`: hook NUTs against a one-day scratch org
+  (`test/org-nuts`). Needs `TESTKIT_AUTH_URL` (a Dev Hub's SFDX auth URL
+  from `sf org auth show-sfdx-auth-url`). Uses one of the Dev Hub's daily
+  scratch orgs, so don't run it in a loop.
 - `pnpm run test:perf`: decompose and recompose timings (`test/perf`).
 - `pnpm run lint:dependencies`: knip, for unused files, exports, and
   dependencies.
