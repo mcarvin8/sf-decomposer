@@ -119,6 +119,7 @@
     "test:mutation": "wireit",
     "test:mutation:incremental": "wireit",
     "test:nuts": "wireit",
+    "test:nuts:org": "wireit",
     "test:only": "wireit",
     "test:perf": "wireit",
     "test:perf:gen": "tsx scripts/gen-perf-fixtures.ts"
@@ -318,6 +319,20 @@
         "test/**/*.nut.ts",
         "**/tsconfig.json",
         "vitest.nut.config.ts"
+      ],
+      "output": [],
+      "dependencies": [
+        "build",
+        "prepack"
+      ]
+    },
+    "test:nuts:org": {
+      "command": "vitest run --config ./vitest.org-nut.config.ts && shx rm -f oclif.manifest.json oclif.lock *.tsbuildinfo",
+      "files": [
+        "test/org-nuts/**/*.ts",
+        "fixtures/org-project/**",
+        "**/tsconfig.json",
+        "vitest.org-nut.config.ts"
       ],
       "output": [],
       "dependencies": [
