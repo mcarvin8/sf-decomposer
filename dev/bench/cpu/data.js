@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796909461763,
+  "lastUpdate": 1796909614133,
   "repoUrl": "https://github.com/mcarvin8/sf-decomposer",
   "entries": {
     "Decompose CPU (large)": [
@@ -5805,6 +5805,78 @@ window.BENCHMARK_DATA = {
             "name": "manyfiles-overrides.yaml.recompose",
             "value": 4861.37,
             "range": "4845.37-4957.72ms",
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "41898282+github-actions[bot]@users.noreply.github.com",
+            "name": "github-actions[bot]",
+            "username": "github-actions[bot]"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c208ddbec9519930c033b51cf0416f42394c8e7e",
+          "message": "chore(main): release 8.2.0 (#739)\n\nCo-authored-by: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>",
+          "timestamp": "2026-12-09T09:11:14-05:00",
+          "tree_id": "cd62aa0e095ff0936d031c6f40874b1dd2b34f13",
+          "url": "https://github.com/mcarvin8/sf-decomposer/commit/c208ddbec9519930c033b51cf0416f42394c8e7e"
+        },
+        "date": 1796909613901,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "manyfiles-overrides.xml.decompose",
+            "value": 3217.22,
+            "range": "3200.68-3253.78ms",
+            "unit": "ms"
+          },
+          {
+            "name": "manyfiles-overrides.xml.recompose",
+            "value": 4926.41,
+            "range": "4826.88-5033.95ms",
+            "unit": "ms"
+          },
+          {
+            "name": "manyfiles-overrides.json.decompose",
+            "value": 3033.24,
+            "range": "3003.9-3052.16ms",
+            "unit": "ms"
+          },
+          {
+            "name": "manyfiles-overrides.json.recompose",
+            "value": 4361.35,
+            "range": "4322.23-4506.45ms",
+            "unit": "ms"
+          },
+          {
+            "name": "manyfiles-overrides.json5.decompose",
+            "value": 3021.41,
+            "range": "3001.14-3124.52ms",
+            "unit": "ms"
+          },
+          {
+            "name": "manyfiles-overrides.json5.recompose",
+            "value": 4521.41,
+            "range": "4442.08-4549.75ms",
+            "unit": "ms"
+          },
+          {
+            "name": "manyfiles-overrides.yaml.decompose",
+            "value": 3476.59,
+            "range": "3449.97-3497.59ms",
+            "unit": "ms"
+          },
+          {
+            "name": "manyfiles-overrides.yaml.recompose",
+            "value": 7081.87,
+            "range": "7034.09-7157.39ms",
             "unit": "ms"
           }
         ]
