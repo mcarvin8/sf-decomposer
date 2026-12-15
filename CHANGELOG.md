@@ -5,6 +5,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [8.3.0](https://github.com/mcarvin8/sf-decomposer/compare/v8.2.0...v8.3.0) (2026-12-15)
+
+
+### Features
+
+* **metadata:** support 17 new metadata types ([#742](https://github.com/mcarvin8/sf-decomposer/issues/742)) ([fbe24b5](https://github.com/mcarvin8/sf-decomposer/commit/fbe24b510f570a7962c858fdfbc08647cb8494cd))
+
 ## [8.2.0](https://github.com/mcarvin8/sf-decomposer/compare/v8.1.0...v8.2.0) (2026-12-09)
 
 
