@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipelines · sf-decomposer</title>
+<meta name="description" content="Using sf-decomposer in Salesforce CI/CD: retrieve and deploy hooks, sfdx-git-delta, sfdx-hardis, manifest-scoped deploys and the GitHub Action.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="sf-decomposer">
+<meta property="og:title" content="sf-decomposer in your Salesforce pipeline">
+<meta property="og:description" content="Hooks, sfdx-git-delta, sfdx-hardis, manifest-scoped deploys and the GitHub Action.">
+<meta property="og:url" content="https://mcarvin8.github.io/sf-decomposer/pipelines/">
+<meta property="og:image" content="https://mcarvin8.github.io/sf-decomposer/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="sf-decomposer: split large Salesforce metadata into diff-friendly files">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://mcarvin8.github.io/sf-decomposer/pipelines/">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top"><a class="brand" href="../">sf-decomposer</a><a href="../strategies/">Strategies</a><a href="./" aria-current="page">Pipelines</a><a href="../benchmarks/">Benchmarks</a><a href="https://github.com/mcarvin8/sf-decomposer">GitHub</a></nav>
+<main class="prose">
+  <h1>Pipelines</h1>
+  <p class="sub">How sf-decomposer fits the tools that retrieve, compare and deploy your metadata.</p>
+
+  <h2 id="decide">First decision: keep the original files in git?</h2>
+  <p><code>--postpurge</code> removes each original file after decomposing, so git holds only the pieces. Leaving it off keeps the
+    original next to its pieces. Tools that compare commits to find changed metadata, such as sfdx-git-delta, look for the original
+    files, so this choice decides the rest of your setup.</p>
+  <div class="scroll"><table>
+    <tr><th>Setup</th><th>Works?</th></tr>
+    <tr><td>Originals in git + sfdx-git-delta + deploy hook</td><td>✅ The hook's recompose at deploy is redundant but safe</td></tr>
+    <tr><td>Originals in git + sfdx-git-delta + pre-commit recompose + <code>skipPrerunHook</code></td><td>✅ Recommended for sfdx-git-delta</td></tr>
+    <tr><td>Originals in git + sfdx-git-delta, no hook</td><td>✅ Recompose by hand before each commit</td></tr>
+    <tr><td><code>--postpurge</code> + deploy hook, no sfdx-git-delta</td><td>✅ Full deploys; the hook recomposes at deploy time</td></tr>
+    <tr><td><code>--postpurge</code> + sfdx-git-delta + recompose commit in CI</td><td>✅ Recompose before sfdx-git-delta runs</td></tr>
+    <tr><td><code>--postpurge</code> + sfdx-git-delta + deploy hook</td><td>❌ sfdx-git-delta runs before the hook, so the delta is wrong</td></tr>
+  </table></div>
+
+  <h2 id="hooks">Retrieve and deploy hooks</h2>
+  <p>With a <code>.sfdecomposer.config.json</code> in the project root, the plugin decomposes after <code>sf project retrieve
+    start</code> and recomposes before <code>sf project deploy start</code> and <code>validate</code>. Both follow the command they
+    run with:</p>
+  <ul>
+    <li>After a retrieve, only the components that retrieve wrote are decomposed.</li>
+    <li>Before <code>sf project deploy start -x manifest/package.xml</code>, only the components in that manifest are recomposed.</li>
+    <li>With <code>--json</code>, the hooks print to stderr, so the JSON on stdout stays parseable.</li>
+  </ul>
+  <p>Turn either hook off with <code>skipPostRetrieveHook</code> or <code>skipPrerunHook</code>.</p>
+
+  <h2 id="sgd">sfdx-git-delta</h2>
+  <p><a href="https://github.com/scolladon/sfdx-git-delta">sfdx-git-delta</a> finds changed metadata by comparing commits, and only
+    recognizes the original files. Keep the originals in git and recompose them before each commit, so the commit carries the
+    change:</p>
+  <pre><code>{
+  "metadataSuffixes": "flow,permissionset",
+  "postPurge": false,
+  "decomposedFormat": "xml",
+  "skipPrerunHook": true
+}</code></pre>
+  <pre><code>cp examples/pre-commit .husky/pre-commit
+# or a plain git hook:
+cp examples/pre-commit .git/hooks/pre-commit &amp;&amp; chmod +x .git/hooks/pre-commit</code></pre>
+  <p>The <a href="https://github.com/mcarvin8/sf-decomposer/blob/main/examples/pre-commit">pre-commit hook</a> runs
+    <code>sf decomposer recompose --config</code> and stages the updated originals. <code>skipPrerunHook</code> skips the second,
+    redundant recompose at deploy time. A deploy that didn't go through a commit, such as an emergency manual deploy, then needs a
+    manual <code>sf decomposer recompose --config</code> first.</p>
+  <p>To stop the originals cluttering reviews, decompose once with <code>--update-gitattributes</code>. It marks them
+    <code>-diff linguist-generated=true</code>, so <code>git diff</code> skips them and GitHub collapses them, while git still tracks
+    them for sfdx-git-delta.</p>
+  <p>If you use <code>--postpurge</code>, recompose into a temporary commit in CI before sfdx-git-delta runs:</p>
+  <pre><code>sf decomposer recompose -m "flow" -m "permissionset"
+git add -A &amp;&amp; git commit -m "ci: recompose for sgd" --no-verify
+sf sgd source delta --from "$PREV_DEPLOYMENT_SHA" --to HEAD --output ./delta
+sf project deploy start --source-dir ./delta</code></pre>
+
+  <h2 id="hardis">sfdx-hardis</h2>
+  <p><a href="https://sfdx-hardis.cloudity.com/">sfdx-hardis</a> deploy commands read your sources to build their package.xml before
+    they start <code>sf project deploy</code>, so the deploy hook fires too late. Set <code>sfdxHardis</code> to recompose on
+    sfdx-hardis's own events instead:</p>
+  <pre><code>{
+  "metadataSuffixes": "labels,workflow,profile,permissionset",
+  "sfdxHardis": true
+}</code></pre>
+  <p><code>hardis:project:deploy:smart</code> recomposes only the components in its final package.xml, so a delta deployment
+    recomposes only the delta. <code>deploy:start</code> and <code>deploy:validate</code> recompose before they read the sources, and
+    <code>hardis:source:retrieve</code> decomposes after it finishes. Nothing runs twice.</p>
+
+  <h2 id="manifest">Manifest-scoped runs</h2>
+  <p>Every command takes the same <code>package.xml</code> you deploy with. Types the plugin doesn't handle, such as
+    <code>ApexClass</code>, are skipped with a warning, so one manifest drives both:</p>
+  <pre><code>sf decomposer recompose -x "manifest/package.xml"
+sf project deploy start -x "manifest/package.xml"</code></pre>
+
+  <h2 id="action">GitHub Action</h2>
+  <p>A container action runs <code>decompose</code>, <code>recompose</code> or <code>verify</code> with no Salesforce CLI to install.
+    Inputs match the CLI flags, and <code>config: "true"</code> reads <code>.sfdecomposer.config.json</code>:</p>
+  <pre><code>- uses: actions/checkout@v7
+
+- name: Decompose retrieved metadata
+  uses: mcarvin8/sf-decomposer@v8
+  with:
+    mode: decompose
+    metadata-type: |
+      permissionset
+      flow
+    postpurge: "true"
+
+- name: Verify the round trip before merging
+  uses: mcarvin8/sf-decomposer@v8
+  with:
+    mode: verify
+    config: "true"</code></pre>
+  <p><code>verify</code> fails the step when it finds differences and reports <code>drift-count</code> and
+    <code>reordered-count</code> as outputs. Every input is in <a href="https://github.com/mcarvin8/sf-decomposer/blob/main/action.yml">action.yml</a>,
+    and the action is on the <a href="https://github.com/marketplace/actions/sf-decomposer">GitHub Marketplace</a>.</p>
+
+  <footer>
+    <p><a href="../">sf-decomposer</a> &middot;
+      <a href="https://github.com/mcarvin8/sf-decomposer">GitHub</a> &middot;
+      <a href="https://www.npmjs.com/package/sf-decomposer">npm</a> &middot;
+      <a href="https://github.com/mcarvin8/sf-decomposer/issues">Issues</a></p>
+  </footer>
+</main>
+</body>
+</html>

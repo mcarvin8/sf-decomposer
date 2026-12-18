@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benchmarks · sf-decomposer</title>
+<meta name="description" content="sf-decomposer decompose and recompose times, CPU and peak memory on synthetic large-org Salesforce metadata, measured weekly, on every release and on every pull request.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="sf-decomposer">
+<meta property="og:title" content="sf-decomposer benchmarks">
+<meta property="og:description" content="Decompose and recompose time, CPU and peak memory on large-org Salesforce metadata, measured weekly and on every release.">
+<meta property="og:url" content="https://mcarvin8.github.io/sf-decomposer/benchmarks/">
+<meta property="og:image" content="https://mcarvin8.github.io/sf-decomposer/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="sf-decomposer: split large Salesforce metadata into diff-friendly files">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://mcarvin8.github.io/sf-decomposer/benchmarks/">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top"><a class="brand" href="../">sf-decomposer</a><a href="../strategies/">Strategies</a><a href="../pipelines/">Pipelines</a><a href="./" aria-current="page">Benchmarks</a><a href="https://github.com/mcarvin8/sf-decomposer">GitHub</a></nav>
+<main>
+  <h1>Benchmarks</h1>
+  <p class="sub">Decompose and recompose on synthetic large-org metadata, on GitHub-hosted Ubuntu runners. Measured weekly, after
+    every release, and on every pull request against its base branch.</p>
+
+  <div class="tiles" id="stats"></div>
+  <p class="meta" id="stats-note"></p>
+
+  <h2>Latest results, XML format</h2>
+  <div class="scroll" id="table"><div class="empty">Loading results…</div></div>
+
+  <h2>Trends</h2>
+  <div class="features">
+    <div class="feature"><h3><a href="../dev/bench/runtime/">Runtime</a></h3>
+      <p>Wall time of each decompose and recompose, split into the Rust crate's share and the plugin's own.</p></div>
+    <div class="feature"><h3><a href="../dev/bench/cpu/">CPU</a></h3>
+      <p>User and system CPU time across all threads, JavaScript and Rust.</p></div>
+    <div class="feature"><h3><a href="../dev/bench/memory/">Memory</a></h3>
+      <p>Peak resident memory growth of each operation, in a fresh process.</p></div>
+  </div>
+
+  <h2>What is measured</h2>
+  <div class="prose">
+    <p>The fixtures are generated, the same every run, by
+      <a href="https://github.com/mcarvin8/sf-decomposer/blob/main/scripts/gen-perf-fixtures.ts">gen-perf-fixtures.ts</a>:</p>
+    <ul>
+      <li><strong>large</strong>: one very large file per metadata type, sized from 10-year-old production orgs: a 3&nbsp;MB permission
+        set with 12,000 field permissions, a 5&nbsp;MB profile, and large flows, workflows, labels, applications, bots and global
+        value sets.</li>
+      <li><strong>manyfiles</strong>: many small permission sets in one folder, the shape most orgs have, which exercises the crate's
+        parallel processing of a directory.</li>
+      <li><strong>manyfiles-overrides</strong>: the same files with per-component config overrides and a
+        <code>.sfdecomposerignore</code>, which processes each file in its own call.</li>
+    </ul>
+    <p>Hosted runners vary 20 to 30% from run to run, so the dashboards only flag a slowdown of 1.5&times; or more (2&times; for memory). Pull requests are
+      compared with their base branch on the same runner, in alternating runs, and the result is posted as a comment.
+      <a href="https://github.com/mcarvin8/sf-decomposer/blob/main/.github/workflows/perf.yml">perf.yml</a> runs it all.</p>
+  </div>
+
+  <footer>
+    <p><a href="../">sf-decomposer</a> &middot;
+      <a href="https://github.com/mcarvin8/sf-decomposer">GitHub</a> &middot;
+      <a href="https://www.npmjs.com/package/sf-decomposer">npm</a> &middot;
+      <a href="https://github.com/mcarvin8/sf-decomposer/issues">Issues</a></p>
+  </footer>
+</main>
+<script>
+"use strict";
+// Reads the same data files the trend dashboards draw from (written by the Performance workflow on main),
+// so the numbers here are always the latest run.
+const PROFILES = ["large", "manyfiles", "manyfiles-overrides"];
+const SERIES = { runtime: "Decompose Runtime", cpu: "Decompose CPU", memory: "Decompose Peak RSS" };
+
+async function load(metric) {
+  const text = await (await fetch(`../dev/bench/${metric}/data.js`, { cache: "no-cache" })).text();
+  return JSON.parse(text.slice(text.indexOf("{"))).entries;
+}
+
+function latest(entries, metric, profile) {
+  const runs = entries[`${SERIES[metric]} (${profile})`];
+  const run = runs && runs[runs.length - 1];
+  if (!run) return null;
+  const value = (op) => run.benches.find((b) => b.name === `${profile}.xml.${op}`)?.value;
+  return { decompose: value("decompose"), recompose: value("recompose"), date: run.date, commit: run.commit.id };
+}
+
+const secs = (ms) => (ms == null ? "–" : ms >= 1000 ? `${(ms / 1000).toFixed(2)} s` : `${Math.round(ms)} ms`);
+const mb = (v) => (v == null ? "–" : `${Math.round(v)} MB`);
+
+(async () => {
+  let data;
+  try {
+    const [runtime, cpu, memory] = await Promise.all(["runtime", "cpu", "memory"].map(load));
+    data = { runtime, cpu, memory };
+  } catch (_) {
+    document.getElementById("table").innerHTML = '<div class="empty">Results are unavailable right now. See the dashboards below.</div>';
+    return;
+  }
+  const rows = PROFILES.map((p) => ({
+    profile: p,
+    runtime: latest(data.runtime, "runtime", p),
+    cpu: latest(data.cpu, "cpu", p),
+    memory: latest(data.memory, "memory", p),
+  })).filter((r) => r.runtime);
+
+  const table = document.createElement("table");
+  table.innerHTML = `<tr><th>Fixture</th><th class="num">Decompose</th><th class="num">Recompose</th>
+    <th class="num">CPU, decompose</th><th class="num">Peak memory, decompose</th></tr>`;
+  for (const r of rows) {
+    const tr = document.createElement("tr");
+    const cells = [r.profile, secs(r.runtime.decompose), secs(r.runtime.recompose), secs(r.cpu?.decompose), mb(r.memory?.decompose)];
+    cells.forEach((c, i) => {
+      const td = document.createElement("td");
+      if (i) td.className = "num"; else td.innerHTML = "<code></code>";
+      (i ? td : td.firstChild).textContent = c;
+      tr.append(td);
+    });
+    table.append(tr);
+  }
+  document.getElementById("table").replaceChildren(table);
+
+  const large = rows.find((r) => r.profile === "large");
+  const many = rows.find((r) => r.profile === "manyfiles");
+  const tiles = [
+    large && ["Decompose a large org", secs(large.runtime.decompose), "large fixture, XML"],
+    large && ["Recompose a large org", secs(large.runtime.recompose), "large fixture, XML"],
+    many && ["Peak memory, many files", mb(many.memory?.decompose), "manyfiles fixture, decompose"],
+  ].filter(Boolean);
+  const box = document.getElementById("stats");
+  for (const [label, value, note] of tiles) {
+    const t = document.createElement("div");
+    t.className = "tile";
+    t.innerHTML = '<div class="label"></div><div class="value"></div><div class="note"></div>';
+    t.querySelector(".label").textContent = label;
+    t.querySelector(".value").textContent = value;
+    t.querySelector(".note").textContent = note;
+    box.append(t);
+  }
+  if (large) {
+    const sha = large.runtime.commit.slice(0, 7);
+    const note = document.getElementById("stats-note");
+    note.append(`Latest run ${new Date(large.runtime.date).toISOString().slice(0, 10)}, commit `);
+    const a = document.createElement("a");
+    a.href = `https://github.com/mcarvin8/sf-decomposer/commit/${large.runtime.commit}`;
+    a.textContent = sha;
+    note.append(a, ".");
+  }
+})();
+</script>
+</body>
+</html>

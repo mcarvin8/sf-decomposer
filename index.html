@@ -1,8 +1,177 @@
-<!doctype html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
-<title>sf-decomposer perf dashboards</title>
-<h1>sf-decomposer performance dashboards</h1>
-<ul>
-  <li><a href="dev/bench/runtime/">Runtime benchmark</a></li>
-  <li><a href="dev/bench/memory/">Memory benchmark</a></li>
-</ul>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sf-decomposer: split large Salesforce metadata into diff-friendly files</title>
+<meta name="description" content="sf-decomposer is a Salesforce CLI plugin that splits large metadata XML files, such as permission sets, profiles, flows and labels, into small, version-control friendly files and rebuilds them to deploy.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="sf-decomposer">
+<meta property="og:title" content="sf-decomposer: split large Salesforce metadata into diff-friendly files">
+<meta property="og:description" content="Split permission sets, profiles, flows and labels into small files for git, and rebuild them byte-for-byte to deploy.">
+<meta property="og:url" content="https://mcarvin8.github.io/sf-decomposer/">
+<meta property="og:image" content="https://mcarvin8.github.io/sf-decomposer/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="sf-decomposer: split large Salesforce metadata into diff-friendly files">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://mcarvin8.github.io/sf-decomposer/">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<nav class="top"><a class="brand" href="./">sf-decomposer</a><a href="strategies/">Strategies</a><a href="pipelines/">Pipelines</a><a href="benchmarks/">Benchmarks</a><a href="https://github.com/mcarvin8/sf-decomposer">GitHub</a></nav>
+<main>
+  <section class="hero">
+    <h1>sf-decomposer</h1>
+    <p class="tagline">Split large Salesforce metadata files into small, diff-friendly files, and rebuild them byte-for-byte to
+      deploy.</p>
+    <div class="actions">
+      <a class="btn primary" href="#setup">Get started</a>
+      <a class="btn" href="strategies/">Strategies</a>
+      <a class="btn" href="benchmarks/">Benchmarks</a>
+      <a class="btn" href="https://github.com/mcarvin8/sf-decomposer">GitHub</a>
+      <span class="version" id="version"></span>
+    </div>
+    <div class="tiles" id="stats">
+      <div class="tile"><a href="https://github.com/mcarvin8/sf-decomposer/blob/main/docs/METADATA_SUPPORT.md">
+        <div class="label">Metadata types it can split</div>
+        <div class="value">200+</div>
+        <div class="note">96 round-trip tested</div>
+      </a></div>
+      <div class="tile"><a href="https://www.npmjs.com/package/sf-decomposer">
+        <div class="label">Latest release</div>
+        <div class="value" id="npm-version">&mdash;</div>
+        <div class="note">On npm</div>
+      </a></div>
+      <div class="tile"><a href="https://www.npmjs.com/package/sf-decomposer">
+        <div class="label">Downloads</div>
+        <div class="value" id="npm-downloads">&mdash;</div>
+        <div class="note">Last 30 days</div>
+      </a></div>
+    </div>
+  </section>
+
+  <h2>The problem</h2>
+  <div class="prose">
+    <p>Salesforce stores a permission set, profile, workflow or set of custom labels as one XML file. In an older org those files
+      run to tens of thousands of lines: a permission set can be 3&nbsp;MB, a profile 5&nbsp;MB. Two people changing the same file
+      means a merge conflict, and a pull request that changes one field permission shows a diff nobody can review.</p>
+    <p>sf-decomposer splits each file into small pieces, such as one file per field permission, so a change touches only the pieces
+      it changes. Before you deploy, it rebuilds the original XML.</p>
+  </div>
+
+  <h2>Before and after</h2>
+  <div class="features two">
+    <div class="feature"><h3>Retrieved from the org</h3>
+<pre><code>permissionsets/
+└── HR_Admin.permissionset-meta.xml   ← one huge file</code></pre></div>
+    <div class="feature"><h3>Decomposed (unique-id, the default)</h3>
+<pre><code>permissionsets/HR_Admin/
+├── HR_Admin.permissionset-meta.xml   ← label, description, …
+├── fieldPermissions/
+│   ├── Job_Request__c.Salary__c.fieldPermissions-meta.xml
+│   └── …
+├── objectPermissions/
+│   └── Job_Request__c.objectPermissions-meta.xml
+└── userPermissions/
+    └── APIEnabled.userPermissions-meta.xml</code></pre></div>
+  </div>
+  <p class="muted">Prefer one file per tag? Use <a href="strategies/">grouped-by-tag</a>. Pieces can be XML, JSON, JSON5 or YAML.</p>
+
+  <h2>Why sf-decomposer</h2>
+  <div class="features">
+    <div class="feature"><h3>Byte-for-byte round trips</h3>
+      <p>Recompose rebuilds the original XML, element order and comments included. <code>sf decomposer verify</code> checks your
+        own metadata without changing a file, and CI checks public Salesforce projects every week.</p></div>
+    <div class="feature"><h3>More types than native decomposition</h3>
+      <p>Flows, profiles, bots, flexipages, layouts and more, beyond the few types Salesforce's beta decomposition presets cover.
+        <a href="https://github.com/mcarvin8/sf-decomposer/blob/main/docs/MIGRATION.md">Migrating from native
+        decomposition</a>.</p></div>
+    <div class="feature"><h3>Automatic with hooks</h3>
+      <p>Decomposes after <code>sf project retrieve start</code> and recomposes before <code>sf project deploy start</code>, so
+        the day-to-day workflow doesn't change.</p></div>
+    <div class="feature"><h3>Fits your pipeline</h3>
+      <p>Works with sfdx-git-delta, sfdx-hardis and manifest-scoped deploys, and runs as a GitHub Action with no Salesforce CLI.
+        <a href="pipelines/">Pipeline setups</a>.</p></div>
+    <div class="feature"><h3>Fast</h3>
+      <p>The splitting runs in Rust, through the <a href="https://github.com/mcarvin8/config-disassembler">config-disassembler</a>
+        crate, with prebuilt binaries for macOS, Linux and Windows. <a href="benchmarks/">See the benchmarks</a>.</p></div>
+    <div class="feature"><h3>Configurable per component</h3>
+      <p>Vary format and strategy per type or per component, split specific tags, or decompose blocks nested inside blocks.
+        <a href="https://github.com/mcarvin8/sf-decomposer/blob/main/docs/CONFIGURATION.md">Configuration reference</a>.</p></div>
+  </div>
+
+  <h2 id="setup">Setup</h2>
+  <p>Requires the <a href="https://developer.salesforce.com/tools/salesforcecli">Salesforce CLI</a>, Node.js 22.22 or later, and a
+    Salesforce DX project.</p>
+  <ol class="steps">
+    <li><strong>Install the plugin.</strong>
+      <pre><code>sf plugins install sf-decomposer</code></pre></li>
+    <li><strong>Tell the Salesforce CLI to ignore the pieces.</strong> Required, or <code>sf</code> commands fail. The first
+      decompose can add the patterns to <code>.forceignore</code> for you:
+      <pre><code>sf decomposer decompose -m "flow" -m "permissionset" --postpurge --update-forceignore</code></pre></li>
+    <li><strong>Turn on the hooks.</strong> Add a <code>.sfdecomposer.config.json</code> to the project root, starting from the
+      <a href="https://raw.githubusercontent.com/mcarvin8/sf-decomposer/main/examples/.sfdecomposer.config.json">basic sample</a>
+      or the <a href="https://raw.githubusercontent.com/mcarvin8/sf-decomposer/main/examples/.sfdecomposer.config.overrides.json">sample
+      with overrides</a>:
+      <pre><code>{
+  "metadataSuffixes": "flow,permissionset,profile,labels",
+  "decomposedFormat": "xml",
+  "strategy": "unique-id",
+  "updateForceignore": true
+}</code></pre>
+      Every option is listed in the <a href="https://github.com/mcarvin8/sf-decomposer#4-configure-hooks-recommended">README</a>.</li>
+  </ol>
+
+  <h2>Daily workflow</h2>
+  <pre><code>sf project retrieve start          # hooks decompose automatically
+git add . &amp;&amp; git commit -m "..."   # commit the decomposed files
+sf project deploy start            # hooks recompose automatically</code></pre>
+  <p>Without hooks, run <code>sf decomposer decompose</code> after a retrieve and <code>sf decomposer recompose</code> before a
+    deploy. Pass <code>-x manifest/package.xml</code> to scope either one to a deploy manifest.</p>
+
+  <h2>Other ways to run it</h2>
+  <div class="features">
+    <div class="feature"><h3>GitHub Action</h3>
+      <p>A container action with no Salesforce CLI to install: <code>uses: mcarvin8/sf-decomposer@v8</code> with
+        <code>mode: decompose</code>, <code>recompose</code> or <code>verify</code>. <a href="pipelines/#action">Example</a>.</p></div>
+    <div class="feature"><h3>Standalone command</h3>
+      <p><code>npx sf-decomposer-core decompose -m "flow"</code> runs the same commands, flags and config as plain Node.js, without
+        the Salesforce CLI.</p></div>
+    <div class="feature"><h3>AI coding agent skills</h3>
+      <p>Let Claude Code, GitHub Copilot or another agent read and change large metadata files, or set sf-decomposer up in a
+        project. <a href="https://github.com/mcarvin8/sf-decomposer#ai-coding-agent-skills">Install the skills</a>.</p></div>
+  </div>
+
+  <p>Every flag of every command is in the
+    <a href="https://github.com/mcarvin8/sf-decomposer#commands">command reference</a>, and recipes for bots, flexipages and layouts
+    are in the <a href="https://github.com/mcarvin8/sf-decomposer/blob/main/docs/HANDBOOK.md">admin handbook</a>.</p>
+
+  <footer>
+    <p><a href="https://github.com/mcarvin8/sf-decomposer">GitHub</a> &middot;
+      <a href="https://www.npmjs.com/package/sf-decomposer">npm</a> &middot;
+      <a href="https://github.com/marketplace/actions/sf-decomposer">GitHub Marketplace</a> &middot;
+      <a href="https://github.com/mcarvin8/sf-decomposer/blob/main/CHANGELOG.md">Changelog</a> &middot;
+      <a href="https://github.com/mcarvin8/sf-decomposer/issues">Issues</a> &middot; MIT license &middot;
+      by <a href="https://mcarvin8.github.io/">Matt Carvin</a></p>
+  </footer>
+</main>
+<script>
+"use strict";
+// Version and downloads come from npm when the page loads, so the page never goes stale.
+(async () => {
+  const get = async (url) => (await fetch(url)).json();
+  const fmt = (n) => (n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(n));
+  try {
+    const { version } = await get("https://registry.npmjs.org/sf-decomposer/latest");
+    document.getElementById("npm-version").textContent = `v${version}`;
+    document.getElementById("version").textContent = `Latest release: v${version}`;
+  } catch (_) {}
+  try {
+    const { downloads } = await get("https://api.npmjs.org/downloads/point/last-month/sf-decomposer");
+    if (downloads) document.getElementById("npm-downloads").textContent = fmt(downloads);
+  } catch (_) {}
+})();
+</script>
+</body>
+</html>

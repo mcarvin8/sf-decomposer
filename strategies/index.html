@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decompose strategies · sf-decomposer</title>
+<meta name="description" content="How sf-decomposer splits Salesforce metadata: unique-id (one file per element) and grouped-by-tag (one file per tag), with splitTags, multiLevel and nested permission set options, and how to choose.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="sf-decomposer">
+<meta property="og:title" content="Choosing a decompose strategy for Salesforce metadata">
+<meta property="og:description" content="unique-id or grouped-by-tag: what each writes to disk and when to use it.">
+<meta property="og:url" content="https://mcarvin8.github.io/sf-decomposer/strategies/">
+<meta property="og:image" content="https://mcarvin8.github.io/sf-decomposer/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="sf-decomposer: split large Salesforce metadata into diff-friendly files">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://mcarvin8.github.io/sf-decomposer/strategies/">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top"><a class="brand" href="../">sf-decomposer</a><a href="./" aria-current="page">Strategies</a><a href="../pipelines/">Pipelines</a><a href="../benchmarks/">Benchmarks</a><a href="https://github.com/mcarvin8/sf-decomposer">GitHub</a></nav>
+<main class="prose">
+  <h1>Decompose strategies</h1>
+  <p class="sub">Two strategies decide how a metadata file is split on disk. Both rebuild the original file exactly, and you can mix
+    them by type or by component.</p>
+
+  <h2 id="what-splits">What gets split</h2>
+  <p>A <strong>nested element</strong> is a child of the root that has children of its own, such as
+    <code>&lt;fieldPermissions&gt;</code>. Nested elements are what get split out. A <strong>leaf element</strong> holds only text,
+    such as <code>&lt;label&gt;</code>, and stays in a file named like the original. A file with no nested elements has nothing to
+    split, so decompose leaves it alone without failing.</p>
+<pre><code>&lt;PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata"&gt;
+  &lt;label&gt;HR Admin&lt;/label&gt;                         ← leaf: stays in the main file
+  &lt;fieldPermissions&gt;                              ← nested: split out
+    &lt;field&gt;Job_Request__c.Salary__c&lt;/field&gt;
+    &lt;editable&gt;false&lt;/editable&gt;
+    &lt;readable&gt;true&lt;/readable&gt;
+  &lt;/fieldPermissions&gt;
+&lt;/PermissionSet&gt;</code></pre>
+  <p>Comments travel with the element they sit above, and element order is recorded so recompose writes elements back where they
+    were.</p>
+
+  <h2 id="unique-id">unique-id (default)</h2>
+  <p>Each nested element gets its own file, named by a field that identifies it, such as the field name of a field permission, or by
+    a content hash when there is none. A pull request then shows exactly which permissions changed, and deleting a reference is
+    deleting a file.</p>
+<pre><code>permissionsets/
+└── HR_Admin/
+    ├── HR_Admin.permissionset-meta.xml             ← leaf properties (label, description, …)
+    ├── .key_order.json                             ← preserves original element order
+    ├── classAccesses/
+    │   └── Send_Email_Confirmation.classAccesses-meta.xml
+    ├── fieldPermissions/
+    │   ├── Job_Request__c.SalaryPay__c.fieldPermissions-meta.xml
+    │   └── Job_Request__c.Salary__c.fieldPermissions-meta.xml
+    ├── objectPermissions/
+    │   └── Job_Request__c.objectPermissions-meta.xml
+    └── userPermissions/
+        └── APIEnabled.userPermissions-meta.xml</code></pre>
+  <p>Custom labels, loyalty program setups and external service registrations always use unique-id. Each custom label becomes its own
+    file named by its <code>fullName</code>.</p>
+
+  <h2 id="grouped-by-tag">grouped-by-tag</h2>
+  <p>All elements with the same tag go into one file named after the tag. Best for types with many small repeatable tags, where one
+    file per element would make diffs noisy.</p>
+<pre><code>permissionsets/
+└── HR_Admin/
+    ├── HR_Admin.permissionset-meta.xml             ← leaf properties only
+    ├── .key_order.json
+    ├── classAccesses.xml                           ← all classAccesses entries
+    ├── fieldPermissions.xml                        ← all fieldPermissions entries
+    ├── objectPermissions.xml
+    └── userPermissions.xml</code></pre>
+  <p>For permission sets and muting permission sets, add <code>-p</code> (<code>--decompose-nested-permissions</code>) to also split
+    <code>objectPermissions</code> into one file per object and group <code>fieldPermissions</code> by object:</p>
+  <pre><code>sf decomposer decompose -m "permissionset" -s "grouped-by-tag" -p</code></pre>
+
+  <h2 id="choosing">Choosing</h2>
+  <div class="scroll"><table>
+    <tr><th>Your metadata</th><th>Use</th></tr>
+    <tr><td>One repeating section at the top level, like custom labels</td><td><code>unique-id</code> (default)</td></tr>
+    <tr><td>Many small repeatable tags, and you want one file per tag rather than per element</td><td><code>grouped-by-tag</code></td></tr>
+    <tr><td><code>grouped-by-tag</code>, but a few tags need finer diffs</td><td>add <code>splitTags</code></td></tr>
+    <tr><td>A repeatable block inside another repeatable block, like a bot's dialogs and steps</td><td>add <code>multiLevel</code></td></tr>
+    <tr><td>You need to remove references to deleted or uninstalled components</td><td><code>unique-id</code>: delete the files and recompose</td></tr>
+  </table></div>
+  <p>Bots and loyalty program setups come with <code>multiLevel</code> rules built in. The
+    <a href="https://github.com/mcarvin8/sf-decomposer/blob/main/docs/HANDBOOK.md">admin handbook</a> has ready-to-paste recipes for
+    bots, flexipages, layouts and external service registrations, and the
+    <a href="https://github.com/mcarvin8/sf-decomposer/blob/main/docs/CONFIGURATION.md">configuration reference</a> has the grammar for
+    <code>splitTags</code>, <code>multiLevel</code> and per-component <code>overrides</code>.</p>
+
+  <h2 id="switching">Switching strategies safely</h2>
+  <p>Check that a strategy round-trips your metadata before you commit to it. <code>verify</code> decomposes and recomposes in a
+    temporary directory, compares the result with your files, and never changes your working tree:</p>
+  <pre><code>sf decomposer verify -m "permissionset" -m "profile" -s "grouped-by-tag" -p</code></pre>
+  <p>It exits non-zero on real differences, so it also works as a CI check. When you switch an existing component to another
+    strategy, decompose with <code>--prepurge</code> to remove the files the old strategy wrote.</p>
+
+  <footer>
+    <p><a href="../">sf-decomposer</a> &middot;
+      <a href="https://github.com/mcarvin8/sf-decomposer">GitHub</a> &middot;
+      <a href="https://www.npmjs.com/package/sf-decomposer">npm</a> &middot;
+      <a href="https://github.com/mcarvin8/sf-decomposer/issues">Issues</a></p>
+  </footer>
+</main>
+</body>
+</html>
