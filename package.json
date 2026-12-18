@@ -394,6 +394,7 @@
   "exports": "./lib/index.js",
   "type": "module",
   "author": "Matt Carvin",
+  "homepage": "https://mcarvin8.github.io/sf-decomposer/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/mcarvin8/sf-decomposer.git"

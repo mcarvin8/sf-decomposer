@@ -10,6 +10,8 @@
 
 **Decomposes** large Salesforce metadata XML files into smaller, version-control–friendly files (XML, JSON, YAML, JSON5), and **recomposes** them back into deployment-ready metadata.
 
+**Website: <https://mcarvin8.github.io/sf-decomposer/>**: [choosing a strategy](https://mcarvin8.github.io/sf-decomposer/strategies/), [pipeline setups](https://mcarvin8.github.io/sf-decomposer/pipelines/) and [benchmarks](https://mcarvin8.github.io/sf-decomposer/benchmarks/).
+
 - Using the Salesforce CLI? Start at [Setup](#setup).
 - Running this in GitHub CI without the CLI? Skip straight to [GitHub Action](#github-action).
 - No Salesforce CLI at all? Use the [standalone command](#standalone-command-without-the-salesforce-cli) from `sf-decomposer-core`.
