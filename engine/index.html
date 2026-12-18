@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The engine: config-disassembler · sf-decomposer</title>
+<meta name="description" content="config-disassembler is the Rust engine behind sf-decomposer: it splits large XML files into small, diff-friendly files and rebuilds the original, as a CLI, a Rust crate and Node.js bindings.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="sf-decomposer">
+<meta property="og:title" content="config-disassembler: the Rust engine behind sf-decomposer">
+<meta property="og:description" content="Split large XML into diff-friendly files and rebuild it exactly, from a CLI, a Rust crate or Node.js.">
+<meta property="og:url" content="https://mcarvin8.github.io/sf-decomposer/engine/">
+<meta property="og:image" content="https://mcarvin8.github.io/sf-decomposer/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="sf-decomposer: split large Salesforce metadata into diff-friendly files">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://mcarvin8.github.io/sf-decomposer/engine/">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top"><a class="brand" href="../">sf-decomposer</a><a href="../strategies/">Strategies</a><a href="../pipelines/">Pipelines</a><a href="./" aria-current="page">Engine</a><a href="../benchmarks/">Benchmarks</a><a href="https://github.com/mcarvin8/sf-decomposer">GitHub</a></nav>
+<main class="prose">
+  <h1>The engine: config-disassembler</h1>
+  <p class="sub">sf-decomposer is the Salesforce CLI plugin. The splitting and rebuilding happen in
+    <a href="https://github.com/mcarvin8/config-disassembler">config-disassembler</a>, a Rust engine you can also use on its own,
+    for any large XML file.</p>
+
+  <div class="tiles" id="stats">
+    <div class="tile"><a href="https://crates.io/crates/config-disassembler">
+      <div class="label">Rust crate</div>
+      <div class="value" id="crate-version">&mdash;</div>
+      <div class="note">On crates.io</div>
+    </a></div>
+    <div class="tile"><a href="https://www.npmjs.com/package/config-disassembler">
+      <div class="label">Node.js bindings</div>
+      <div class="value" id="npm-version">&mdash;</div>
+      <div class="note">On npm, built with napi-rs</div>
+    </a></div>
+    <div class="tile"><a href="https://www.npmjs.com/package/config-disassembler">
+      <div class="label">npm downloads</div>
+      <div class="value" id="npm-downloads">&mdash;</div>
+      <div class="note">Last 30 days</div>
+    </a></div>
+  </div>
+
+  <h2>How the pieces fit</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Layer</th><th>What it is</th><th>Use it when</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://github.com/mcarvin8/config-disassembler">config-disassembler</a></td><td>The Rust crate and its
+        <code>config-disassembler</code> CLI</td><td>You want a native binary, or a Rust library</td></tr>
+      <tr><td><a href="https://github.com/mcarvin8/config-disassembler-node">config-disassembler</a> (npm)</td><td>Node.js
+        bindings to the crate, with prebuilt binaries for macOS, Linux and Windows</td><td>You're scripting in Node.js or
+        TypeScript</td></tr>
+      <tr><td><a href="../">sf-decomposer</a></td><td>A Salesforce CLI plugin on the bindings, with per-type defaults,
+        <code>.sfdecomposer.config.json</code>, hooks and a GitHub Action</td><td>You work in a Salesforce DX project</td></tr>
+    </tbody>
+  </table></div>
+  <p>sf-decomposer knows Salesforce: which field names each metadata type, which types to leave alone, and when to run. The
+    engine knows XML: how to split it, name the pieces, and rebuild the original in the same order.</p>
+
+  <h2>Split and rebuild</h2>
+  <pre><code>cargo install config-disassembler
+
+config-disassembler xml disassemble flow.xml --unique-id-elements name,id
+config-disassembler xml reassemble flow</code></pre>
+  <pre><code>flow/
+├── assignments/
+├── decisions/
+├── screens/
+└── flow-meta.xml</code></pre>
+  <p>The rebuilt file matches the original. <code>disassemble</code> also takes a directory and splits every XML file under it,
+    skipping anything matched by a <code>.gitignore</code>-style <code>.cdignore</code>.</p>
+
+  <h2>What it handles</h2>
+  <div class="features two">
+    <div class="feature"><h3>Two strategies</h3>
+      <p><code>unique-id</code> writes one file per element, named by the fields you choose, with a short hash when none match.
+        <code>grouped-by-tag</code> writes one file per repeated tag. See <a href="../strategies/">strategies</a>.</p></div>
+    <div class="feature"><h3>Order preserved</h3>
+      <p><code>.element_order.json</code> and <code>.group_order.json</code> record sibling order, so a rebuilt file matches the
+        source even when siblings alternate between groups.</p></div>
+    <div class="feature"><h3>Split tags</h3>
+      <p>With <code>grouped-by-tag</code>, split chosen tags into one file per item, or group them by a field, such as
+        <code>objectPermissions:split:object</code>.</p></div>
+    <div class="feature"><h3>Multi-level</h3>
+      <p>Split files again after the first pass, for blocks nested inside blocks such as loyalty program processes.
+        <code>.multi_level.json</code> tells reassembly how to put them back.</p></div>
+    <div class="feature"><h3>Sidecar elements</h3>
+      <p>Pull large non-XML blobs, such as an External Service's OpenAPI schema, out into their own YAML or JSON file, and put
+        them back byte for byte. If the exact text can't be reproduced, the element stays in the XML, with a warning.</p></div>
+    <div class="feature"><h3>XML, JSON, JSON5 or YAML files</h3>
+      <p>Write the split files in the format your team reads best. Reassembly always produces XML.</p></div>
+  </div>
+
+  <h2 id="roundtrip">Round-trip verification</h2>
+  <p>A split you can't rebuild exactly is a deployment risk. The library's round-trip check disassembles and reassembles a file in
+    an isolated temp directory, never touching the real one, and reports one of three results:</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Result</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>Identical</code></td><td>Byte-identical round trip</td></tr>
+      <tr><td><code>Reordered</code></td><td>Same content; only sibling or attribute order changed</td></tr>
+      <tr><td><code>Drift</code></td><td>Content was lost or changed, with the reason</td></tr>
+    </tbody>
+  </table></div>
+  <pre><code>import { verifyXmlRoundtrip } from "config-disassembler";
+
+const result = await verifyXmlRoundtrip({
+  filePath: "My.permissionset-meta.xml",
+  uniqueIdElements: "application,apexClass,name,flow,object,recordType,tab,field",
+});
+if (result.status === "drift") throw new Error(`round-trip drift: ${result.reason}`);</code></pre>
+  <p><code>sf decomposer verify</code> runs this check across your project's metadata types, with each type's settings, so a
+    pipeline can confirm the decomposed files will rebuild before it deploys them. The Rust crate exposes the same check as
+    <code>verify_roundtrip</code>.</p>
+
+  <h2>Measured on every change</h2>
+  <p>The crate's micro-benchmarks (parsing, naming, hashing, writing XML) run on <a href="https://codspeed.io">CodSpeed</a> on
+    every pull request, each at two input sizes, so work that grows faster than the input shows up as a ratio above 2×. End-to-end
+    runtime, CPU and peak memory through sf-decomposer are on the <a href="../benchmarks/">benchmarks page</a>. CI also tracks
+    coverage and mutation score.</p>
+
+  <p class="callout">Since 0.12.0 (5.0.0 on npm), the engine reads XML only. Earlier versions also split JSON, JSON5, JSONC, YAML,
+    TOON, TOML and INI input; pin <code>config-disassembler = "0.11"</code> or <code>config-disassembler@4</code> if you need
+    those.</p>
+
+  <p>Every option is in <a href="https://github.com/mcarvin8/config-disassembler/blob/main/docs/xml.md">docs/xml.md</a>, with
+    layouts in <a href="https://github.com/mcarvin8/config-disassembler/blob/main/docs/examples.md">docs/examples.md</a>. The Rust
+    API is on <a href="https://docs.rs/config-disassembler">docs.rs</a>.</p>
+
+  <footer>
+    <p><a href="../">sf-decomposer</a> &middot;
+      <a href="https://github.com/mcarvin8/config-disassembler">config-disassembler</a> &middot;
+      <a href="https://crates.io/crates/config-disassembler">crates.io</a> &middot;
+      <a href="https://github.com/mcarvin8/config-disassembler-node">Node.js bindings</a> &middot;
+      <a href="https://github.com/mcarvin8/config-disassembler/issues">Issues</a></p>
+  </footer>
+</main>
+<script>
+"use strict";
+// Versions and downloads come from crates.io and npm when the page loads, so the page never goes stale.
+(async () => {
+  const get = async (url) => (await fetch(url)).json();
+  const fmt = (n) => (n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(n));
+  const set = (id, text) => { document.getElementById(id).textContent = text; };
+  try {
+    const { crate } = await get("https://crates.io/api/v1/crates/config-disassembler");
+    set("crate-version", `v${crate.max_stable_version || crate.max_version}`);
+  } catch (_) {}
+  try {
+    const { version } = await get("https://registry.npmjs.org/config-disassembler/latest");
+    set("npm-version", `v${version}`);
+  } catch (_) {}
+  try {
+    const { downloads } = await get("https://api.npmjs.org/downloads/point/last-month/config-disassembler");
+    if (downloads) set("npm-downloads", fmt(downloads));
+  } catch (_) {}
+})();
+</script>
+</body>
+</html>

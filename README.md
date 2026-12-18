@@ -6,6 +6,8 @@ sf-decomposer's source and has no history in common with `main`.
 - `index.html`: the home page. The version and download count come from npm when the page loads.
 - `strategies/`: unique-id and grouped-by-tag, and how to choose.
 - `pipelines/`: hooks, sfdx-git-delta, sfdx-hardis, manifest-scoped runs and the GitHub Action.
+- `engine/`: config-disassembler, the Rust engine underneath. Versions and downloads come from
+  crates.io and npm when the page loads.
 - `benchmarks/`: the latest results, read from `dev/bench/*/data.js` when the page loads, and links
   to the trend dashboards.
 - `dev/bench/`: written by the Performance workflow on `main` (`.github/workflows/perf.yml`) with
