@@ -43,6 +43,7 @@
   nav.top a { color: var(--text-2); text-decoration: none; }
   nav.top a:hover, nav.top a[aria-current] { color: var(--text); }
   nav.top a.brand { color: var(--text); font-weight: 700; font-size: 16px; margin-right: auto; }
+  nav.top a.home { font-size: 16px; margin-right: -14px; }
 
   /* --- home --- */
   .hero { padding: 40px 0 8px; }
