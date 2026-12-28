@@ -247,6 +247,7 @@
         "dataStreamTemplate": "datastreamtemplate",
         "datacategorygroup": "datacategorygroup",
         "datatype": "customdatatype",
+        "dcfxmd": "wavedatacloudfieldxmd",
         "decisionMatrixDefinition": "decisionmatrixdefinition",
         "decisionMatrixVersion": "decisionmatrixdefinitionversion",
         "decisionTable": "decisiontable",
@@ -489,6 +490,7 @@
         "samlssoconfig": "samlssoconfig",
         "scf": "scontrol",
         "SchedulingObjective": "schedulingobjective",
+        "schedulingPolicy": "schedulingpolicy",
         "schedulingRule": "schedulingrule",
         "scoreCategory": "scorecategory",
         "searchCustomization": "searchcustomization",
@@ -4210,6 +4212,14 @@
             "strictDirectoryName": false,
             "suffix": "SchedulingObjective"
         },
+        "schedulingpolicy": {
+            "directoryName": "schedulingPolicies",
+            "id": "schedulingpolicy",
+            "inFolder": false,
+            "name": "SchedulingPolicy",
+            "strictDirectoryName": false,
+            "suffix": "schedulingPolicy"
+        },
         "schedulingrule": {
             "directoryName": "SchedulingRules",
             "id": "schedulingrule",
@@ -4826,6 +4836,14 @@
             "inFolder": false,
             "name": "WaveXmd",
             "suffix": "xmd"
+        },
+        "wavedatacloudfieldxmd": {
+            "directoryName": "wave",
+            "id": "wavedatacloudfieldxmd",
+            "inFolder": false,
+            "name": "WaveDataCloudFieldXmd",
+            "strictDirectoryName": false,
+            "suffix": "dcfxmd"
         },
         "uibundle": {
             "directoryName": "uiBundles",
