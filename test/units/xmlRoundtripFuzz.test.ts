@@ -5,7 +5,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DisassembleXMLFileHandler, ReassembleXMLFileHandler } from 'config-disassembler';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 // Property-based fuzzing of the decompose/recompose round trip against
