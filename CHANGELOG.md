@@ -5,6 +5,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [8.5.0](https://github.com/mcarvin8/sf-decomposer/compare/v8.4.0...v8.5.0) (2026-12-29)
+
+
+### Features
+
+* **metadata:** support SchedulingPolicy, WaveDataCloudFieldXmd ([#749](https://github.com/mcarvin8/sf-decomposer/issues/749)) ([a5e2424](https://github.com/mcarvin8/sf-decomposer/commit/a5e2424d6fc0a2041685474cb2198c7e9acd575b))
+
 ## [8.4.0](https://github.com/mcarvin8/sf-decomposer/compare/v8.3.0...v8.4.0) (2026-12-20)
 
 
