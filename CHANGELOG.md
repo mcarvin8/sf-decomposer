@@ -5,6 +5,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [8.6.0](https://github.com/mcarvin8/sf-decomposer/compare/v8.5.0...v8.6.0) (2027-01-01)
+
+
+### Features
+
+* **config-disassembler:** bump config-disassembler to v5.0.3 ([#751](https://github.com/mcarvin8/sf-decomposer/issues/751)) ([b43fa24](https://github.com/mcarvin8/sf-decomposer/commit/b43fa2468b392c724216dea4317c6730bfe8ab87))
+
 ## [8.5.0](https://github.com/mcarvin8/sf-decomposer/compare/v8.4.0...v8.5.0) (2026-12-29)
 
 
