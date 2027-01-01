@@ -19,7 +19,7 @@
     "THIRD_PARTY_NOTICES.md"
   ],
   "dependencies": {
-    "config-disassembler": "5.0.2"
+    "config-disassembler": "5.0.3"
   },
   "engines": {
     "node": ">=22.22"

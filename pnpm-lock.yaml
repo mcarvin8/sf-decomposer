@@ -18,8 +18,8 @@ importers:
         specifier: 13.0.15
         version: 13.0.15(@types/node@26.6.12)
       config-disassembler:
-        specifier: 5.0.2
-        version: 5.0.2
+        specifier: 5.0.3
+        version: 5.0.3
       sfdx-hardis:
         specifier: 8.31.0
         version: 8.31.0(@types/node@26.6.12)(bare-buffer@3.7.4)(proxy-agent@8.0.3(supports-color@8.1.1))(supports-color@8.1.1)(typescript@7.1.2)
@@ -2528,60 +2528,60 @@ packages:
   config-chain@1.1.13:
     resolution: {integrity: sha512-qj+f8APARXHrM0hraqXYb2/bOVSV4PvJQlNZ/DVj0QrmNM2q2euizkeuVckQ57J+W0mRH6Hvi+k50M4Jul2VRQ==}
 
-  config-disassembler-darwin-arm64@5.0.2:
-    resolution: {integrity: sha512-mJ5T8qDzKqdhuD6tiQBOfRMutP9WN7uhW9MH4pFXi9MT21wkRTwuhwo2lkKZFjiGvf1wHTEsvmmqPea6+ztANw==}
+  config-disassembler-darwin-arm64@5.0.3:
+    resolution: {integrity: sha512-M9IPNcI/SF91M/UcmwKwzdWRVeAK0GA97tC0HNefLdHaBu0LTROd/EynNW5gD4nWBnE6/TXLS5OWfGxtYmE8cQ==}
     engines: {node: '>=20'}
     cpu: [arm64]
     os: [darwin]
 
-  config-disassembler-darwin-x64@5.0.2:
-    resolution: {integrity: sha512-w3rUZ6/oLx3FXM9tYICx0ywgZ6srrR18ez0oqNe5xCalx3sYA30QA3lvDE9qEr+kbExZUJBHjlM59H7cPYpDaQ==}
+  config-disassembler-darwin-x64@5.0.3:
+    resolution: {integrity: sha512-Tt6sD73aWe4m9Rl3OZoT0sEAvGDneJ+9SaLk9p99/40fACC2m/LY77FFKAtr9TyxA/JQ2nv5tIbdfGXzuVQk7w==}
     engines: {node: '>=20'}
     cpu: [x64]
     os: [darwin]
 
-  config-disassembler-linux-arm64-gnu@5.0.2:
-    resolution: {integrity: sha512-yTDByKfxwkI8ybY8tZLNLSudZzVRzdNIpBNKGE7wC98DoEm0DEp/SbNb1Buo/HRI425A/7kx4EC+C1DKba4sXA==}
+  config-disassembler-linux-arm64-gnu@5.0.3:
+    resolution: {integrity: sha512-wYquux+GwZ9N9g846jnN7XXeRG6NUmkyuN7ABo+g+yAyExvRxLgKgenHs3b20sYCCjue1U8EK16VCaykExNylQ==}
     engines: {node: '>=20'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  config-disassembler-linux-arm64-musl@5.0.2:
-    resolution: {integrity: sha512-TxndeUHV7jsOGV6zatSciKD39sb7nzA/dfihCX5eS4TxR/0FE5brQTgSqa20Yg6YMc/EOH71WE7EPm1uCxMDrQ==}
+  config-disassembler-linux-arm64-musl@5.0.3:
+    resolution: {integrity: sha512-6I+1qzhbGdOx8Pm4Wq7RePCc+yFgh4IMTzJvoc64yMsbhMVppZ4ZX/VI2iWi9S9MFyS/20wZz4yEeNWf5nOPow==}
     engines: {node: '>=20'}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  config-disassembler-linux-x64-gnu@5.0.2:
-    resolution: {integrity: sha512-xCFilvDE5xgtPhrgTwMJCyx4XiaezP4nlkJB24hehVPMLUuzGAmf271/QQvgj95K44HzUyFpphA7VqJ1JmyVVQ==}
+  config-disassembler-linux-x64-gnu@5.0.3:
+    resolution: {integrity: sha512-G0ifyuOujELOsIWXXRCa5NpNZSsD38zKpMQN+jj7Y9967ga2UfK9W9V7q7Zqvi+LTNCMraCb0gEcdwC4sWDDGQ==}
     engines: {node: '>=20'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  config-disassembler-linux-x64-musl@5.0.2:
-    resolution: {integrity: sha512-fzz9b7umEK67324kSwfYC+4xKIwvhS23OEYE3IwNIKWtqH2wmCVyYQ+rbfb0Ecob3SsDFwYHDoW3EHNPS+kO7g==}
+  config-disassembler-linux-x64-musl@5.0.3:
+    resolution: {integrity: sha512-BxCNlba1Uz/AIp9wY4cfUpT3fek4AOb1DllivYNsKvb72Vju30iG+xsY3FRQd7cns90yozxXd62jFz1ovKy61g==}
     engines: {node: '>=20'}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  config-disassembler-win32-arm64-msvc@5.0.2:
-    resolution: {integrity: sha512-dgeVnoQKL81IyMmnEYpPeqnoUTzeVcLcX6EN8bZQIUc6Gaciq1TYDMce9/6J/tYoHV9ZOuaSkzpv4I8SokUjaA==}
+  config-disassembler-win32-arm64-msvc@5.0.3:
+    resolution: {integrity: sha512-TGkZbQm5ueITN33IOTA5QBTUthlJ3ItlpKdPDet8jHVUSUagOmSOWRrcyg0rBuvk9mLSEErFX00D5NmTDd9/UA==}
     engines: {node: '>=20'}
     cpu: [arm64]
     os: [win32]
 
-  config-disassembler-win32-x64-msvc@5.0.2:
-    resolution: {integrity: sha512-eCA0p7lirFKl11hzNym9Z+6DuDuJdan9p+XikPHQIiZxzOaXIO5Fi5gjBU30v7kyrwoDi36it8NZUSADUEA1eQ==}
+  config-disassembler-win32-x64-msvc@5.0.3:
+    resolution: {integrity: sha512-NTJ2ixn2Hy9F4t8Wl8NRXclaRlPS59uGRo2kzd/nbL0ENa1vnkjNzXQIMeBuTcUWWr5ObrDCm58Lbyrck7aCyw==}
     engines: {node: '>=20'}
     cpu: [x64]
     os: [win32]
 
-  config-disassembler@5.0.2:
-    resolution: {integrity: sha512-9DYG89IloMKKrSm0RVBYdSOJpEDuo+nz3FR771E/6bd5BZcguZK0Re3XHOEo4Q4ajebKVXZo3m1xXgAJ52qSgA==}
+  config-disassembler@5.0.3:
+    resolution: {integrity: sha512-Joh6Drct/g66W2RxV5Avr8rgjQ0nj4iN+q+qkT9ZngdZ/XnfCL4W4r/c+oc+BWoSoB574i/ZYo+lW60CUt/DOA==}
     engines: {node: '>=20'}
 
   constant-case@3.0.4:
@@ -7895,40 +7895,40 @@ snapshots:
       ini: 1.3.8
       proto-list: 1.2.4
 
-  config-disassembler-darwin-arm64@5.0.2:
+  config-disassembler-darwin-arm64@5.0.3:
     optional: true
 
-  config-disassembler-darwin-x64@5.0.2:
+  config-disassembler-darwin-x64@5.0.3:
     optional: true
 
-  config-disassembler-linux-arm64-gnu@5.0.2:
+  config-disassembler-linux-arm64-gnu@5.0.3:
     optional: true
 
-  config-disassembler-linux-arm64-musl@5.0.2:
+  config-disassembler-linux-arm64-musl@5.0.3:
     optional: true
 
-  config-disassembler-linux-x64-gnu@5.0.2:
+  config-disassembler-linux-x64-gnu@5.0.3:
     optional: true
 
-  config-disassembler-linux-x64-musl@5.0.2:
+  config-disassembler-linux-x64-musl@5.0.3:
     optional: true
 
-  config-disassembler-win32-arm64-msvc@5.0.2:
+  config-disassembler-win32-arm64-msvc@5.0.3:
     optional: true
 
-  config-disassembler-win32-x64-msvc@5.0.2:
+  config-disassembler-win32-x64-msvc@5.0.3:
     optional: true
 
-  config-disassembler@5.0.2:
+  config-disassembler@5.0.3:
     optionalDependencies:
-      config-disassembler-darwin-arm64: 5.0.2
-      config-disassembler-darwin-x64: 5.0.2
-      config-disassembler-linux-arm64-gnu: 5.0.2
-      config-disassembler-linux-arm64-musl: 5.0.2
-      config-disassembler-linux-x64-gnu: 5.0.2
-      config-disassembler-linux-x64-musl: 5.0.2
-      config-disassembler-win32-arm64-msvc: 5.0.2
-      config-disassembler-win32-x64-msvc: 5.0.2
+      config-disassembler-darwin-arm64: 5.0.3
+      config-disassembler-darwin-x64: 5.0.3
+      config-disassembler-linux-arm64-gnu: 5.0.3
+      config-disassembler-linux-arm64-musl: 5.0.3
+      config-disassembler-linux-x64-gnu: 5.0.3
+      config-disassembler-linux-x64-musl: 5.0.3
+      config-disassembler-win32-arm64-msvc: 5.0.3
+      config-disassembler-win32-x64-msvc: 5.0.3
 
   constant-case@3.0.4:
     dependencies:
